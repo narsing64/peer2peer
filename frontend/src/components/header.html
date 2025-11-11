@@ -1,0 +1,111 @@
+<!-- Header Component -->
+<header class="app-header">
+    <div class="header-container">
+        <!-- Logo and Brand -->
+        <div class="header-logo">
+            <a href="dashboard.html" class="logo-link">
+                <div class="logo-icon">💰</div>
+                <span class="logo-text">Peer2Loan</span>
+            </a>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="header-nav">
+            <a href="dashboard.html" class="nav-link" data-page="dashboard">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-text">Dashboard</span>
+            </a>
+            <a href="groupList.html" class="nav-link" data-page="groups">
+                <span class="nav-icon">👥</span>
+                <span class="nav-text">My Groups</span>
+            </a>
+            <a href="createGroup.html" class="nav-link" data-page="create">
+                <span class="nav-icon">➕</span>
+                <span class="nav-text">Create Group</span>
+            </a>
+        </nav>
+
+        <!-- Header Actions -->
+        <div class="header-actions">
+            <!-- Notifications -->
+            <div class="notification-wrapper">
+                <button class="icon-btn" id="notificationBtn" aria-label="Notifications">
+                    <span class="icon">🔔</span>
+                    <span class="notification-badge" id="notificationBadge" style="display: none;">0</span>
+                </button>
+                <!-- Notification dropdown will be injected here -->
+                <div class="notification-dropdown" id="notificationDropdown" style="display: none;"></div>
+            </div>
+
+            <!-- User Profile -->
+            <div class="user-profile-wrapper">
+                <button class="user-profile-btn" id="userProfileBtn" aria-label="User Profile">
+                    <div class="user-avatar" id="headerAvatar">
+                        <span id="headerInitials">U</span>
+                    </div>
+                    <span class="user-name" id="headerUserName">User</span>
+                    <span class="dropdown-arrow">▼</span>
+                </button>
+                
+                <!-- Profile Dropdown -->
+                <div class="profile-dropdown" id="profileDropdown" style="display: none;">
+                    <div class="dropdown-header">
+                        <div class="dropdown-user-info">
+                            <strong id="dropdownUserName">User Name</strong>
+                            <span id="dropdownUserEmail">user@example.com</span>
+                        </div>
+                    </div>
+                    <div class="dropdown-menu">
+                        <a href="#" class="dropdown-item" id="viewProfileBtn">
+                            <span class="item-icon">👤</span>
+                            <span>My Profile</span>
+                        </a>
+                        <a href="dashboard.html" class="dropdown-item">
+                            <span class="item-icon">🏠</span>
+                            <span>Dashboard</span>
+                        </a>
+                        <a href="groupList.html" class="dropdown-item">
+                            <span class="item-icon">👥</span>
+                            <span>My Groups</span>
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a href="#" class="dropdown-item" id="headerLogoutBtn">
+                            <span class="item-icon">🚪</span>
+                            <span>Logout</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Menu Toggle -->
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
+                <span class="hamburger-icon">☰</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile Navigation Menu -->
+    <div class="mobile-nav" id="mobileNav" style="display: none;">
+        <a href="dashboard.html" class="mobile-nav-link">
+            <span class="nav-icon">🏠</span>
+            <span>Dashboard</span>
+        </a>
+        <a href="groupList.html" class="mobile-nav-link">
+            <span class="nav-icon">👥</span>
+            <span>My Groups</span>
+        </a>
+        <a href="createGroup.html" class="mobile-nav-link">
+            <span class="nav-icon">➕</span>
+            <span>Create Group</span>
+        </a>
+        <div class="mobile-nav-divider"></div>
+        <a href="#" class="mobile-nav-link" id="mobileProfileBtn">
+            <span class="nav-icon">👤</span>
+            <span>My Profile</span>
+        </a>
+        <a href="#" class="mobile-nav-link" id="mobileLogoutBtn">
+            <span class="nav-icon">🚪</span>
+            <span>Logout</span>
+        </a>
+    </div>
+</header>

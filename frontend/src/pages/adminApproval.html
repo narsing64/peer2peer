@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Approvals - Peer2Loan</title>
+    <link rel="stylesheet" href="adminApproval.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="approval-container">
+        <section class="page-header">
+            <h1>Payment Approvals</h1>
+            <p>Review and approve pending payment submissions</p>
+        </section>
+
+        <!-- Filters -->
+        <section class="filters-section">
+            <div class="filter-group">
+                <label>Group:</label>
+                <select id="groupFilter" onchange="filterPayments()">
+                    <option value="all">All Groups</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Status:</label>
+                <select id="statusFilter" onchange="filterPayments()">
+                    <option value="all">All Status</option>
+                    <option value="pending_approval" selected>Pending Approval</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Month:</label>
+                <input type="month" id="monthFilter" onchange="filterPayments()">
+            </div>
+        </section>
+
+        <!-- Pending Payments Grid -->
+        <section class="payments-grid" id="paymentsGrid">
+            <!-- Dynamic payment cards -->
+        </section>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <div class="empty-icon">📭</div>
+            <h2>No Pending Approvals</h2>
+            <p>All payment submissions have been reviewed</p>
+        </div>
+    </main>
+
+    <!-- Payment Detail Modal -->
+    <div id="paymentDetailModal" class="modal">
+        <div class="modal-content large">
+            <span class="close" onclick="closePaymentModal()">&times;</span>
+            <h2>Payment Details</h2>
+            
+            <div class="detail-grid">
+                <div class="detail-section">
+                    <h3>Member Information</h3>
+                    <div class="detail-item">
+                        <label>Member Name:</label>
+                        <span id="detailMemberName">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Email:</label>
+                        <span id="detailMemberEmail">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Group:</label>
+                        <span id="detailGroupName">-</span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3>Payment Information</h3>
+                    <div class="detail-item">
+                        <label>Amount:</label>
+                        <span id="detailAmount" class="amount-text">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Payment Date:</label>
+                        <span id="detailPaymentDate">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Submission Date:</label>
+                        <span id="detailSubmissionDate">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Cycle Month:</label>
+                        <span id="detailCycleMonth">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Status:</label>
+                        <span id="detailStatus" class="status-badge">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="proof-section">
+                <h3>Payment Proof</h3>
+                <div class="proof-container">
+                    <img id="proofImage" src="" alt="Payment Proof" style="display: none;">
+                    <p id="noProof" style="display: none; text-align: center; color: #999;">No proof uploaded</p>
+                </div>
+            </div>
+
+            <div class="notes-section" id="notesSection" style="display: none;">
+                <h3>Notes</h3>
+                <p id="detailNotes"></p>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" onclick="closePaymentModal()">Close</button>
+                <button type="button" class="btn-danger" onclick="rejectPayment()" id="rejectBtn">Reject</button>
+                <button type="button" class="btn-primary" onclick="approvePayment()" id="approveBtn">Approve</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rejection Reason Modal -->
+    <div id="rejectionModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeRejectionModal()">&times;</span>
+            <h2>Reject Payment</h2>
+            <form id="rejectionForm">
+                <div class="form-group">
+                    <label>Reason for Rejection *</label>
+                    <textarea id="rejectionReason" rows="4" required 
+                              placeholder="Please provide a reason for rejecting this payment"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeRejectionModal()">Cancel</button>
+                    <button type="submit" class="btn-danger">Reject Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+
+    <script type="module" src="adminApproval.js"></script>
+</body>
+</html>

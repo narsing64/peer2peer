@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Groups - Peer2Loan</title>
+  <link rel="stylesheet" href="groupList.css">
+  <link rel="stylesheet" href="../components/header.css">
+</head>
+<body>
+  <!-- Header Component -->
+  <div id="header-container"></div>
+
+  <main class="groups-container">
+    <div class="groups-header">
+      <h1>My Groups</h1>
+      <button id="createGroupBtn" class="btn-primary">
+        <span>+</span> Create New Group
+      </button>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="filter-tabs">
+      <button class="tab-btn active" data-filter="all">All Groups</button>
+      <button class="tab-btn" data-filter="admin">As Admin</button>
+      <button class="tab-btn" data-filter="member">As Member</button>
+      <button class="tab-btn" data-filter="pending">Pending Invites</button>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading groups...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state" style="display: none;">
+      <div class="empty-icon">📋</div>
+      <h2>No Groups Yet</h2>
+      <p>Create a new group or wait for an invitation to get started.</p>
+      <button class="btn-primary" onclick="window.location.href='createGroup.html'">
+        Create Your First Group
+      </button>
+    </div>
+
+    <!-- Groups Grid -->
+    <div id="groupsGrid" class="groups-grid" style="display: none;"></div>
+
+    <!-- Pagination -->
+    <div id="pagination" class="pagination" style="display: none;">
+      <button id="prevPage" class="btn-secondary" disabled>Previous</button>
+      <span id="pageInfo">Page 1 of 1</span>
+      <button id="nextPage" class="btn-secondary" disabled>Next</button>
+    </div>
+  </main>
+
+  <!-- Notification Container -->
+  <div id="notification-container"></div>
+
+  <script type="module" src="groupList.js"></script>
+</body>
+</html>

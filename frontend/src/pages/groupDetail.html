@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Group Details - Peer2Loan</title>
+    <link rel="stylesheet" href="groupDetail.css">
+</head>
+<body>
+    <!-- Header Component Placeholder -->
+    <div id="header-container"></div>
+
+    <div class="container">
+        <!-- Group Header Section -->
+        <div class="group-header">
+            <div class="header-content">
+                <div class="group-info">
+                    <h1 id="groupName">Loading...</h1>
+                    <div class="group-meta">
+                        <span class="badge" id="groupStatus">Active</span>
+                        <span class="meta-item">
+                            <span class="label">Admin:</span>
+                            <span id="adminName">-</span>
+                        </span>
+                        <span class="meta-item">
+                            <span class="label">Members:</span>
+                            <span id="memberCount">-</span>
+                        </span>
+                        <span class="meta-item">
+                            <span class="label">Contribution:</span>
+                            <span id="contribution">-</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="header-actions" id="adminActions" style="display: none;">
+                    <button class="btn btn-primary" id="inviteMembersBtn">
+                        <span class="icon">➕</span> Invite Members
+                    </button>
+                    <button class="btn btn-secondary" id="manageGroupBtn">
+                        <span class="icon">⚙️</span> Manage
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="tab-navigation">
+            <button class="tab-btn active" data-tab="overview">Overview</button>
+            <button class="tab-btn" data-tab="members">Members</button>
+            <button class="tab-btn" data-tab="payments">Payments</button>
+            <button class="tab-btn" data-tab="payouts">Payouts</button>
+            <button class="tab-btn" data-tab="disputes" id="disputesTab">Disputes</button>
+        </div>
+
+        <!-- Tab Content Sections -->
+        <div class="tab-content active" id="overview-tab">
+            <div class="overview-grid">
+                <!-- Group Summary Card -->
+                <div class="card summary-card">
+                    <h3>Group Summary</h3>
+                    <div class="summary-item">
+                        <span class="label">Duration:</span>
+                        <span id="duration">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Start Date:</span>
+                        <span id="startDate">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Current Month:</span>
+                        <span id="currentMonth">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Payment Window:</span>
+                        <span id="paymentWindow">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Turn Order Policy:</span>
+                        <span id="turnPolicy">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Penalty Amount:</span>
+                        <span id="penalty">-</span>
+                    </div>
+                </div>
+
+                <!-- Current Payout Card -->
+                <div class="card payout-card">
+                    <h3>Current Month Payout</h3>
+                    <div class="payout-recipient">
+                        <div class="recipient-avatar" id="recipientAvatar">?</div>
+                        <div class="recipient-info">
+                            <h4 id="recipientName">Not Yet Determined</h4>
+                            <p id="recipientContact">-</p>
+                        </div>
+                    </div>
+                    <div class="payout-amount">
+                        <span class="label">Expected Pot:</span>
+                        <h2 id="potAmount">-</h2>
+                    </div>
+                    <div class="payout-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="paymentProgress"></div>
+                        </div>
+                        <p id="progressText">0 of 0 members paid</p>
+                    </div>
+                </div>
+
+                <!-- Turn Order Card -->
+                <div class="card turn-order-card">
+                    <h3>Turn Order</h3>
+                    <div class="turn-list" id="turnList">
+                        <p class="empty-state">Loading turn order...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="members-tab">
+            <div class="members-header">
+                <h2>Group Members</h2>
+                <button class="btn btn-primary" id="inviteBtn" style="display: none;">
+                    <span class="icon">➕</span> Invite Member
+                </button>
+            </div>
+            <div class="members-grid" id="membersList">
+                <p class="empty-state">Loading members...</p>
+            </div>
+        </div>
+
+        <div class="tab-content" id="payments-tab">
+            <div class="payments-header">
+                <h2>Payment History</h2>
+                <div class="month-selector">
+                    <button class="btn-icon" id="prevMonth">◀</button>
+                    <span id="selectedMonth">Month 1</span>
+                    <button class="btn-icon" id="nextMonth">▶</button>
+                </div>
+                <button class="btn btn-primary" id="submitPaymentBtn" style="display: none;">
+                    <span class="icon">💳</span> Submit Payment
+                </button>
+            </div>
+            <div class="payments-list" id="paymentsList">
+                <p class="empty-state">Loading payments...</p>
+            </div>
+        </div>
+
+        <div class="tab-content" id="payouts-tab">
+            <div class="payouts-header">
+                <h2>Payout History</h2>
+            </div>
+            <div class="payouts-list" id="payoutsList">
+                <p class="empty-state">Loading payouts...</p>
+            </div>
+        </div>
+
+        <div class="tab-content" id="disputes-tab">
+            <div class="disputes-header">
+                <h2>Disputes</h2>
+                <button class="btn btn-primary" id="fileDisputeBtn">
+                    <span class="icon">⚠️</span> File Dispute
+                </button>
+            </div>
+            <div class="disputes-list" id="disputesList">
+                <p class="empty-state">No disputes filed</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Submission Modal -->
+    <div class="modal" id="paymentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Submit Payment Proof</h3>
+                <button class="close-btn" id="closePaymentModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="paymentForm">
+                    <div class="form-group">
+                        <label>Amount</label>
+                        <input type="number" id="paymentAmount" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Upload Payment Proof *</label>
+                        <input type="file" id="paymentProof" accept="image/*" required>
+                        <small>Upload screenshot or photo of payment confirmation</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Notes (Optional)</label>
+                        <textarea id="paymentNotes" rows="3" placeholder="Add any additional details..."></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelPayment">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Submit Payment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dispute Modal -->
+    <div class="modal" id="disputeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>File a Dispute</h3>
+                <button class="close-btn" id="closeDisputeModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="disputeForm">
+                    <div class="form-group">
+                        <label>Dispute Type *</label>
+                        <select id="disputeType" required>
+                            <option value="">Select type</option>
+                            <option value="turn_transfer">Turn Transfer Request</option>
+                            <option value="payment_discrepancy">Payment Discrepancy</option>
+                            <option value="payout_issue">Payout Issue</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Description *</label>
+                        <textarea id="disputeDescription" rows="5" required placeholder="Describe the issue in detail..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Attachment (Optional)</label>
+                        <input type="file" id="disputeAttachment" accept="image/*,application/pdf">
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelDispute">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Submit Dispute</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+
+    <script src="../shared/storage.js"></script>
+    <script src="../shared/api.js"></script>
+    <script src="../shared/constants.js"></script>
+    <script src="groupDetail.js"></script>
+</body>
+</html>

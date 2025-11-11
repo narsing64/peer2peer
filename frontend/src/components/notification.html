@@ -1,0 +1,40 @@
+<!-- Notification Component - Can be included in any page -->
+
+<!-- Notification Container (for toast notifications) -->
+<div class="notification-container" id="notificationContainer"></div>
+
+<!-- Notification Center Modal -->
+<div class="notification-modal" id="notificationModal">
+    <div class="notification-modal-content">
+        <!-- Header -->
+        <div class="notification-modal-header">
+            <h2>Notifications</h2>
+            <div class="header-actions">
+                <button class="btn-link" id="markAllReadBtn">Mark all as read</button>
+                <button class="close-btn" id="closeNotificationModal">&times;</button>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="notification-filters">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="unread">Unread</button>
+            <button class="filter-btn" data-filter="payments">Payments</button>
+            <button class="filter-btn" data-filter="payouts">Payouts</button>
+            <button class="filter-btn" data-filter="groups">Groups</button>
+        </div>
+
+        <!-- Notifications List -->
+        <div class="notifications-list" id="notificationsList">
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <p>Loading notifications...</p>
+            </div>
+        </div>
+
+        <!-- Load More -->
+        <div class="load-more-container" id="loadMoreContainer" style="display: none;">
+            <button class="btn btn-secondary" id="loadMoreBtn">Load More</button>
+        </div>
+    </div>
+</div>

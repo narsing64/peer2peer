@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Group - Peer2Loan</title>
+  <link rel="stylesheet" href="createGroup.css">
+  <link rel="stylesheet" href="../components/header.css">
+</head>
+<body>
+  <!-- Header Component -->
+  <div id="header-container"></div>
+
+  <main class="create-group-container">
+    <div class="form-wrapper">
+      <div class="form-header">
+        <h1>Create New Group</h1>
+        <p>Set up a new pooled lending group with transparent rules</p>
+      </div>
+
+      <form id="createGroupForm" class="group-form">
+        <!-- Step 1: Basic Information -->
+        <div class="form-section active" data-step="1">
+          <h2 class="section-title">Basic Information</h2>
+          
+          <div class="form-group">
+            <label for="groupName">Group Name *</label>
+            <input 
+              type="text" 
+              id="groupName" 
+              name="groupName" 
+              required
+              placeholder="e.g., Friends Fund 2024"
+              maxlength="50"
+            >
+            <span class="error-message" id="groupNameError"></span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="currency">Currency *</label>
+              <select id="currency" name="currency" required>
+                <option value="">Select currency</option>
+                <option value="Rs." selected>₹ Rupees</option>
+                <option value="$">$ Dollar</option>
+                <option value="€">€ Euro</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="monthlyContribution">Monthly Contribution *</label>
+              <input 
+                type="number" 
+                id="monthlyContribution" 
+                name="monthlyContribution" 
+                required
+                placeholder="5000"
+                min="100"
+                step="100"
+              >
+              <span class="error-message" id="contributionError"></span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="groupSize">Group Size (Total Members) *</label>
+              <input 
+                type="number" 
+                id="groupSize" 
+                name="groupSize" 
+                required
+                placeholder="10"
+                min="3"
+                max="50"
+              >
+              <small>Minimum 3, Maximum 50 members</small>
+            </div>
+
+            <div class="form-group">
+              <label for="startMonth">Start Month *</label>
+              <input 
+                type="month" 
+                id="startMonth" 
+                name="startMonth" 
+                required
+              >
+              <small>When contributions begin</small>
+            </div>
+          </div>
+
+          <div class="info-box">
+            <strong>Note:</strong> Duration will automatically equal group size (e.g., 10 members = 10 months).
+          </div>
+        </div>
+
+        <!-- Step 2: Payment Rules -->
+        <div class="form-section" data-step="2">
+          <h2 class="section-title">Payment Rules</h2>
+
+          <div class="form-group">
+            <label for="paymentEndDay">Payment Window End Day *</label>
+            <input 
+              type="number" 
+              id="paymentEndDay" 
+              name="paymentEndDay" 
+              required
+              placeholder="7"
+              min="1"
+              max="28"
+              value="7"
+            >
+            <small>Payments accepted from 1st to this day each month</small>
+          </div>
+
+          <div class="form-group">
+            <label for="penaltyAmount">Late Payment Penalty *</label>
+            <input 
+              type="number" 
+              id="penaltyAmount" 
+              name="penaltyAmount" 
+              required
+              placeholder="500"
+              min="0"
+              step="50"
+            >
+            <small>Amount charged for late payments</small>
+          </div>
+
+          <div class="form-group">
+            <label for="turnOrderPolicy">Turn Order Policy *</label>
+            <select id="turnOrderPolicy" name="turnOrderPolicy" required>
+              <option value="">Select policy</option>
+              <option value="fixed">Fixed Order (Pre-defined)</option>
+              <option value="randomized">Randomized (System assigns)</option>
+              <option value="admin_approval">Admin Approval (Dispute-based)</option>
+            </select>
+            <small id="policyDescription"></small>
+          </div>
+        </div>
+
+        <!-- Step 3: Invite Members -->
+        <div class="form-section" data-step="3">
+          <h2 class="section-title">Invite Members</h2>
+
+          <div class="form-group">
+            <label>Member Emails</label>
+            <div class="email-input-container">
+              <input 
+                type="email" 
+                id="memberEmail" 
+                placeholder="member@example.com"
+              >
+              <button type="button" id="addEmailBtn" class="btn-add">Add</button>
+            </div>
+            <span class="error-message" id="emailError"></span>
+          </div>
+
+          <div class="email-list" id="emailList">
+            <div class="email-list-header">
+              <span>Added Members (<span id="emailCount">0</span>)</span>
+            </div>
+            <div id="emailItems" class="email-items"></div>
+          </div>
+
+          <div class="info-box">
+            <strong>Important:</strong> Add <span id="requiredMembers">0</span> more members (excluding you as admin).
+          </div>
+        </div>
+
+        <!-- Step 4: Turn Order (Only for Fixed Policy) -->
+        <div class="form-section" data-step="4" id="turnOrderSection" style="display: none;">
+          <h2 class="section-title">Arrange Turn Order</h2>
+          
+          <p class="section-description">
+            Drag and drop to arrange the order in which members receive payouts.
+          </p>
+
+          <div id="turnOrderList" class="turn-order-list"></div>
+        </div>
+
+        <!-- Form Navigation -->
+        <div class="form-navigation">
+          <button type="button" id="prevBtn" class="btn-secondary" style="display: none;">
+            Previous
+          </button>
+          <button type="button" id="nextBtn" class="btn-primary">
+            Next
+          </button>
+          <button type="submit" id="submitBtn" class="btn-primary" style="display: none;">
+            Create Group
+          </button>
+        </div>
+
+        <!-- Progress Indicator -->
+        <div class="progress-indicator">
+          <div class="progress-step active" data-step="1">1</div>
+          <div class="progress-line"></div>
+          <div class="progress-step" data-step="2">2</div>
+          <div class="progress-line"></div>
+          <div class="progress-step" data-step="3">3</div>
+          <div class="progress-line" id="step4Line" style="display: none;"></div>
+          <div class="progress-step" data-step="4" id="step4Indicator" style="display: none;">4</div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- Loading Modal -->
+  <div id="loadingModal" class="modal" style="display: none;">
+    <div class="modal-content loading-content">
+      <div class="spinner"></div>
+      <p>Creating your group...</p>
+    </div>
+  </div>
+
+  <!-- Notification Container -->
+  <div id="notification-container"></div>
+
+  <script type="module" src="createGroup.js"></script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Group Invitation - Peer2Loan</title>
+    <link rel="stylesheet" href="groupInvite.css">
+</head>
+<body>
+    <!-- Header Component Placeholder -->
+    <div id="header-container"></div>
+
+    <div class="container">
+        <div class="invite-card">
+            <!-- Loading State -->
+            <div class="loading-state" id="loadingState">
+                <div class="spinner"></div>
+                <p>Loading invitation details...</p>
+            </div>
+
+            <!-- Invitation Content -->
+            <div class="invite-content" id="inviteContent" style="display: none;">
+                <!-- Header -->
+                <div class="invite-header">
+                    <div class="invite-icon">📧</div>
+                    <h1>Group Invitation</h1>
+                    <p class="subtitle">You've been invited to join a lending group</p>
+                </div>
+
+                <!-- Group Details -->
+                <div class="group-details">
+                    <h2 id="groupName">Group Name</h2>
+                    
+                    <div class="details-grid">
+                        <div class="detail-item">
+                            <span class="icon">👤</span>
+                            <div>
+                                <label>Admin</label>
+                                <span id="adminName">-</span>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <span class="icon">👥</span>
+                            <div>
+                                <label>Group Size</label>
+                                <span id="groupSize">-</span>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <span class="icon">💰</span>
+                            <div>
+                                <label>Monthly Contribution</label>
+                                <span id="contribution">-</span>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <span class="icon">📅</span>
+                            <div>
+                                <label>Duration</label>
+                                <span id="duration">-</span>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <span class="icon">🗓️</span>
+                            <div>
+                                <label>Start Date</label>
+                                <span id="startDate">-</span>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <span class="icon">⚠️</span>
+                            <div>
+                                <label>Late Penalty</label>
+                                <span id="penalty">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Info -->
+                    <div class="info-section">
+                        <h3>Payment Details</h3>
+                        <div class="info-row">
+                            <span>Payment Window:</span>
+                            <span id="paymentWindow">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span>Turn Order Policy:</span>
+                            <span id="turnPolicy">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Important Notes -->
+                    <div class="important-notes">
+                        <h3>⚠️ Important Information</h3>
+                        <ul>
+                            <li>By accepting, you commit to monthly contributions of <strong id="commitAmount">-</strong></li>
+                            <li>Payment must be made between 1st and <strong id="windowEnd">-</strong> of each month</li>
+                            <li>Late payments will incur a penalty of <strong id="penaltyAmount">-</strong></li>
+                            <li>You will receive the pot once during the group duration</li>
+                            <li>All transactions are tracked and audited</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <button class="btn btn-reject" id="rejectBtn">
+                        <span class="icon">❌</span>
+                        Decline Invitation
+                    </button>
+                    <button class="btn btn-accept" id="acceptBtn">
+                        <span class="icon">✅</span>
+                        Accept & Join Group
+                    </button>
+                </div>
+
+                <!-- Terms Checkbox -->
+                <div class="terms-section">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="termsCheckbox">
+                        <span>I have read and agree to the group terms and commit to timely payments</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Error State -->
+            <div class="error-state" id="errorState" style="display: none;">
+                <div class="error-icon">⚠️</div>
+                <h2>Invalid or Expired Invitation</h2>
+                <p id="errorMessage">This invitation link is invalid or has expired.</p>
+                <button class="btn btn-primary" onclick="window.location.href='dashboard.html'">
+                    Go to Dashboard
+                </button>
+            </div>
+
+            <!-- Already Member State -->
+            <div class="already-member-state" id="alreadyMemberState" style="display: none;">
+                <div class="success-icon">✓</div>
+                <h2>You're Already a Member</h2>
+                <p>You have already accepted this invitation and are part of the group.</p>
+                <button class="btn btn-primary" id="viewGroupBtn">
+                    View Group Details
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal" id="confirmModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Confirm Action</h3>
+                <button class="close-btn" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="modalMessage">Are you sure you want to proceed?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelAction">Cancel</button>
+                <button class="btn btn-primary" id="confirmAction">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div class="modal" id="successModal">
+        <div class="modal-content success-content">
+            <div class="success-animation">
+                <div class="checkmark">✓</div>
+            </div>
+            <h2 id="successTitle">Success!</h2>
+            <p id="successMessage">You have successfully joined the group.</p>
+            <button class="btn btn-primary" id="continueBtn">Continue to Group</button>
+        </div>
+    </div>
+
+    <script src="../shared/storage.js"></script>
+    <script src="../shared/api.js"></script>
+    <script src="../shared/constants.js"></script>
+    <script src="groupInvite.js"></script>
+</body>
+</html>
