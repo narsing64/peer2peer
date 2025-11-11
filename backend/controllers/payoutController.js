@@ -143,9 +143,22 @@ exports.getPayoutByCycle = async (req, res, next) => {
       });
     }
 
+    // Transform payout to match frontend expectations
+    const transformedPayout = {
+      payoutId: payout._id,
+      recipientName: payout.recipientId.fullName,
+      recipientEmail: payout.recipientId.email,
+      cycleMonth: payout.cycleMonth,
+      totalPotAmount: payout.totalPotAmount,
+      payoutStatus: payout.payoutStatus, // Fixed: was payout.status
+      payoutDate: payout.payoutDate,
+      transactionReference: payout.transactionReference,
+      payoutProofUrl: payout.payoutProofUrl
+    };
+
     res.status(200).json({
       success: true,
-      data: payout
+      data: [transformedPayout] // Return as array for frontend compatibility
     });
   } catch (error) {
     next(error);

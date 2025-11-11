@@ -1,3 +1,6 @@
+// Import required modules
+import { isAuthenticated, getStorageValue, apiGet, apiPost } from '../shared/api.js';
+
 // Group Invite Page Logic
 const GroupInvitePage = {
     groupId: null,
@@ -12,12 +15,18 @@ const GroupInvitePage = {
         this.groupId = params.get('id');
         this.inviteToken = params.get('token');
 
-        // Validate user
-        this.currentUser = Storage.getUser();
-        if (!this.currentUser) {
+        // Validate user authentication
+        if (!isAuthenticated()) {
             window.location.href = 'signin.html?redirect=' + encodeURIComponent(window.location.href);
             return;
         }
+
+        // Get current user info
+        this.currentUser = {
+            userId: getStorageValue('userId'),
+            email: getStorageValue('userEmail'),
+            fullName: getStorageValue('userFullName')
+        };
 
         // Validate invite parameters
         if (!this.groupId) {
@@ -51,23 +60,22 @@ const GroupInvitePage = {
         this.showLoading();
 
         try {
-            const response = await API.get(`/groups/${this.groupId}`);
+            const response = await apiGet(`/groups/${this.groupId}`);
             
             if (!response.success) {
                 this.showError(response.message || 'Failed to load invitation details');
                 return;
             }
 
-            this.groupData = response.data;
+            this.groupData = response.data.group;
 
             // Check if user is already a member
-            const membershipResponse = await API.get(`/groups/${this.groupId}/members`);
-            if (membershipResponse.success) {
-                const existingMember = membershipResponse.data.find(
-                    m => m.userId === this.currentUser.userId
-                );
+            const members = response.data.members || [];
+            const existingMember = members.find(
+                m => m.userId === this.currentUser.userId
+            );
 
-                if (existingMember) {
+            if (existingMember) {
                     if (existingMember.joinStatus === 'accepted') {
                         this.showAlreadyMember();
                         return;
@@ -140,10 +148,10 @@ const GroupInvitePage = {
 
         try {
             const endpoint = this.actionType === 'accept' 
-                ? `/groups/${this.groupId}/join`
+                ? `/groups/${this.groupId}/accept`
                 : `/groups/${this.groupId}/reject`;
 
-            const response = await API.post(endpoint, {
+            const response = await apiPost(endpoint, {
                 userId: this.currentUser.userId,
                 inviteToken: this.inviteToken
             });

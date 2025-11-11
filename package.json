@@ -1,0 +1,27 @@
+{
+  "name": "peer2loan",
+  "version": "1.0.0",
+  "description": "Peer-to-Peer Lending Platform",
+  "scripts": {
+    "install-all": "cd backend && npm install && cd ../frontend && npm install",
+    "start": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:backend": "cd backend && npm run dev",
+    "start:frontend": "cd frontend && python3 -m http.server 8080",
+    "backend": "cd backend && npm run dev",
+    "frontend": "cd frontend && python3 -m http.server 8080",
+    "test": "cd backend && npm test"
+  },
+  "keywords": [
+    "peer-to-peer",
+    "lending",
+    "chit-fund",
+    "finance"
+  ],
+  "author": "Peer2Loan Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
+
+

@@ -4,6 +4,8 @@
  * Centralized API utility functions
  */
 
+import { API_BASE_URL } from './constants.js';
+
 /**
  * Make API request with automatic token handling
  * @param {string} endpoint - API endpoint (e.g., '/groups')
@@ -16,11 +18,15 @@ export async function apiCall(endpoint, options = {}) {
   // Get access token
   let accessToken = sessionStorage.getItem('accessToken') || localStorage.getItem('accessToken');
   
-  // Default headers
-  const headers = {
-    'Content-Type': 'application/json',
-    ...options.headers
-  };
+  // Build headers - start with options.headers
+  const headers = { ...options.headers };
+  
+  // Only add Content-Type: application/json if headers object is not explicitly empty
+  // (FormData sends empty headers object to let browser set multipart/form-data boundary)
+  const hasExplicitEmptyHeaders = options.headers && Object.keys(options.headers).length === 0;
+  if (!hasExplicitEmptyHeaders && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
   
   // Add authorization if token exists
   if (accessToken) {
@@ -57,25 +63,49 @@ export async function apiCall(endpoint, options = {}) {
           });
         } else {
           // Refresh failed, redirect to signin
-          window.location.href = '../signin';
+          window.location.href = '/peer2peer/frontend/src/pages/signin.html';
           throw new Error('Session expired. Please sign in again.');
         }
       } else {
-        window.location.href = '../signin';
+        window.location.href = '/peer2peer/frontend/src/pages/signin.html';
         throw new Error('Please sign in first.');
       }
     }
     
-    const data = await response.json();
+    // Try to parse JSON, but handle non-JSON responses
+    let data;
+    try {
+      data = await response.json();
+    } catch (jsonError) {
+      // If response is not JSON, create error from status
+      if (!response.ok) {
+        const error = new Error(`HTTP ${response.status}: ${response.statusText}`);
+        error.status = response.status;
+        throw error;
+      }
+      // If it's OK but not JSON, return empty success
+      return { success: true };
+    }
     
     if (!response.ok) {
-      throw new Error(data.message || `HTTP ${response.status}: ${response.statusText}`);
+      const errorMessage = data.message || `HTTP ${response.status}: ${response.statusText}`;
+      const error = new Error(errorMessage);
+      error.status = response.status;
+      throw error;
     }
     
     return data;
     
   } catch (error) {
-    console.error(`API Error [${endpoint}]:`, error);
+    // Don't log 404 errors for payouts/payments/disputes (expected for new groups)
+    const is404 = error.status === 404;
+    const isExpectedEmpty = endpoint.includes('/payouts/') || 
+                           endpoint.includes('/payments/') || 
+                           endpoint.includes('/disputes/');
+    
+    if (!is404 || !isExpectedEmpty) {
+      console.error(`API Error [${endpoint}]:`, error);
+    }
     throw error;
   }
 }
@@ -96,10 +126,20 @@ export async function apiGet(endpoint, params = {}) {
  * POST request
  */
 export async function apiPost(endpoint, data = {}) {
-  return apiCall(endpoint, {
-    method: 'POST',
-    body: JSON.stringify(data)
-  });
+  const options = {
+    method: 'POST'
+  };
+  
+  // Check if data is FormData (for file uploads)
+  if (data instanceof FormData) {
+    options.body = data;
+    // Don't set Content-Type header for FormData - browser will set it with boundary
+    options.headers = {};
+  } else {
+    options.body = JSON.stringify(data);
+  }
+  
+  return apiCall(endpoint, options);
 }
 
 /**

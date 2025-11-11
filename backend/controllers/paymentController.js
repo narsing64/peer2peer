@@ -5,6 +5,7 @@ const GroupMember = require('../models/GroupMember');
 const Notification = require('../models/Notification');
 const AuditLog = require('../models/AuditLog');
 const { isPaymentWindowClosed } = require('../utils/helpers');
+const { checkAndCreatePayout } = require('../utils/payoutHelper');
 const { PAYMENT_STATUS, NOTIFICATION_TYPES, ROLES } = require('../config/constants');
 
 // @desc    Submit payment proof
@@ -12,9 +13,21 @@ const { PAYMENT_STATUS, NOTIFICATION_TYPES, ROLES } = require('../config/constan
 // @access  Private
 exports.submitPayment = async (req, res, next) => {
   try {
-    const { groupId, cycleMonth, amount } = req.body;
+    const { groupId, cycleMonth, amount, notes } = req.body;
     const memberId = req.user._id;
-    const paymentProof = req.file; // Assuming multer middleware is used
+    const paymentProof = req.file; // Multer middleware processes the file
+    
+    // Basic validation
+    if (!groupId || cycleMonth === undefined || !amount) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required fields: groupId, cycleMonth, and amount are required'
+      });
+    }
+    
+    // Parse numeric values (FormData sends as strings)
+    const parsedAmount = parseFloat(amount);
+    const parsedCycleMonth = parseInt(cycleMonth);
 
     const group = await Group.findById(groupId);
     if (!group) {
@@ -39,7 +52,7 @@ exports.submitPayment = async (req, res, next) => {
     }
 
     // Check if payment already exists
-    const existingPayment = await Payment.findOne({ groupId, cycleMonth, memberId });
+    const existingPayment = await Payment.findOne({ groupId, cycleMonth: parsedCycleMonth, memberId });
     if (existingPayment && existingPayment.status !== PAYMENT_STATUS.PENDING) {
       return res.status(400).json({
         success: false,
@@ -48,7 +61,7 @@ exports.submitPayment = async (req, res, next) => {
     }
 
     // Check if amount matches monthly contribution
-    if (amount !== group.monthlyContribution) {
+    if (parsedAmount !== group.monthlyContribution) {
       return res.status(400).json({
         success: false,
         message: `Payment amount must be ${group.currency}${group.monthlyContribution}`
@@ -70,24 +83,26 @@ exports.submitPayment = async (req, res, next) => {
       payment = await Payment.findByIdAndUpdate(
         existingPayment._id,
         {
-          amount: amount + penalty,
+          amount: parsedAmount + penalty,
           status: PAYMENT_STATUS.PENDING_APPROVAL,
           paymentProofUrl: paymentProof ? `/uploads/${paymentProof.filename}` : null,
           submissionDate: new Date(),
-          penalty
+          penalty,
+          notes: notes || ''
         },
         { new: true }
       );
     } else {
       payment = await Payment.create({
         groupId,
-        cycleMonth,
+        cycleMonth: parsedCycleMonth,
         memberId,
-        amount: amount + penalty,
+        amount: parsedAmount + penalty,
         status: PAYMENT_STATUS.PENDING_APPROVAL,
         paymentProofUrl: paymentProof ? `/uploads/${paymentProof.filename}` : null,
         submissionDate: new Date(),
-        penalty
+        penalty,
+        notes: notes || ''
       });
     }
 
@@ -170,6 +185,14 @@ exports.approvePayment = async (req, res, next) => {
       details: { paymentId, amount: payment.amount }
     });
 
+    // Check if all payments are in and auto-create payout
+    try {
+      await checkAndCreatePayout(payment.groupId, payment.cycleMonth);
+    } catch (payoutError) {
+      console.error('Error auto-creating payout:', payoutError);
+      // Don't fail the payment approval if payout creation fails
+    }
+
     res.status(200).json({
       success: true,
       message: 'Payment approved successfully',
@@ -206,9 +229,23 @@ exports.getPaymentsByCycle = async (req, res, next) => {
       cycleMonth: parseInt(cycleMonth)
     }).populate('memberId', 'fullName email');
 
+    // Transform payments to match frontend expectations
+    const transformedPayments = payments.map(p => ({
+      paymentId: p._id,
+      memberName: p.memberId.fullName,
+      memberEmail: p.memberId.email,
+      amount: p.amount,
+      penalty: p.penalty || 0,
+      status: p.status,
+      submissionDate: p.submissionDate,
+      paymentDate: p.paymentDate,
+      paymentProofUrl: p.paymentProofUrl,
+      notes: p.notes
+    }));
+
     res.status(200).json({
       success: true,
-      data: payments
+      data: transformedPayments
     });
   } catch (error) {
     next(error);

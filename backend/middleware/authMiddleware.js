@@ -42,9 +42,22 @@ exports.protect = async (req, res, next) => {
   }
 };
 
-// Generate JWT token
+// Generate JWT token pair (access + refresh)
 exports.generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRE || '7d'
   });
+};
+
+// Generate access and refresh tokens
+exports.generateTokenPair = (id) => {
+  const accessToken = jwt.sign({ id }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_ACCESS_EXPIRY || '15m'
+  });
+
+  const refreshToken = jwt.sign({ id }, process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_REFRESH_EXPIRY || '7d'
+  });
+
+  return { accessToken, refreshToken };
 };

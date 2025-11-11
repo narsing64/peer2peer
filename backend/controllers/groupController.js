@@ -5,6 +5,7 @@ const User = require('../models/User');
 const Notification = require('../models/Notification');
 const AuditLog = require('../models/AuditLog');
 const { generateRandomTurnOrder } = require('../utils/helpers');
+const { initializeTurnOrder, setCurrentRecipient } = require('../utils/payoutHelper');
 const { ROLES, JOIN_STATUS, NOTIFICATION_TYPES } = require('../config/constants');
 
 // @desc    Create new group
@@ -62,6 +63,18 @@ exports.createGroup = async (req, res, next) => {
       const invitedUser = await User.findOne({ email });
       
       if (invitedUser) {
+        // Create pending group membership
+        await GroupMember.create({
+          groupId: group._id,
+          userId: invitedUser._id,
+          fullName: invitedUser.fullName,
+          contact: invitedUser.phone || '',
+          preferredPayoutAccount: invitedUser.preferredPayoutAccount || 'Not set',
+          emergencyContact: invitedUser.emergencyContact || invitedUser.phone || '',
+          joinStatus: JOIN_STATUS.PENDING,
+          role: ROLES.MEMBER
+        });
+
         // Create notification
         await Notification.create({
           recipientId: invitedUser._id,
@@ -135,7 +148,10 @@ exports.getGroupDetails = async (req, res, next) => {
     const { groupId } = req.params;
     const userId = req.user._id;
 
-    const group = await Group.findById(groupId).populate('adminId', 'fullName email');
+    const group = await Group.findById(groupId)
+      .populate('adminId', 'fullName email')
+      .populate('turnOrder', 'fullName email')
+      .populate('currentPayoutRecipientId', 'fullName email');
 
     if (!group) {
       return res.status(404).json({
@@ -158,18 +174,41 @@ exports.getGroupDetails = async (req, res, next) => {
       });
     }
 
-    // Get all members
+    // Get all members with contact info
     const members = await GroupMember.find({
       groupId,
       joinStatus: JOIN_STATUS.ACCEPTED
     }).populate('userId', 'fullName email');
 
+    // Get current month's payments for progress display
+    const Payment = require('../models/Payment');
+    const currentMonthPayments = await Payment.find({
+      groupId,
+      cycleMonth: group.currentPayoutMonth
+    }).select('memberId status amount');
+
+    // Transform turnOrder to include contact info from members
+    const turnOrderWithContact = group.turnOrder.map(user => {
+      const member = members.find(m => m.userId._id.toString() === user._id.toString());
+      return {
+        _id: user._id,
+        fullName: user.fullName,
+        email: user.email,
+        contact: member ? member.contact : 'N/A'
+      };
+    });
+
+    // Create group object with transformed turnOrder
+    const groupData = group.toObject();
+    groupData.turnOrder = turnOrderWithContact;
+
     res.status(200).json({
       success: true,
       data: {
-        group,
+        group: groupData,
         members,
-        userRole: membership.role
+        userRole: membership.role,
+        currentMonthPayments: currentMonthPayments
       }
     });
   } catch (error) {

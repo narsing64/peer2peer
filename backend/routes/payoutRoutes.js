@@ -41,7 +41,8 @@ const upload = multer({
 router.use(protect);
 
 router.post('/', createPayout);
-router.post('/:payoutId/complete', upload.single('payoutProof'), completePayout);
+router.put('/:payoutId/complete', upload.single('payoutProof'), completePayout);
+router.post('/:payoutId/complete', upload.single('payoutProof'), completePayout); // Support both PUT and POST
 router.get('/:groupId/:cycleMonth', getPayoutByCycle);
 
 module.exports = router;

@@ -1,7 +1,6 @@
 // src/pages/createGroup.js
 
-import storage from '../shared/storage.js';
-import api from '../shared/api.js';
+import { isAuthenticated, getStorageValue, apiPost } from '../shared/api.js';
 import { validateEmail } from '../shared/validators.js';
 import { CURRENCIES, TURN_ORDER_POLICIES } from '../shared/constants.js';
 
@@ -25,7 +24,7 @@ class CreateGroupPage {
 
   async init() {
     // Check authentication
-    if (!storage.isAuthenticated()) {
+    if (!isAuthenticated()) {
       window.location.href = 'signin.html';
       return;
     }
@@ -109,7 +108,7 @@ class CreateGroupPage {
     const emailInput = document.getElementById('memberEmail');
     const email = emailInput.value.trim();
     const errorSpan = document.getElementById('emailError');
-    const userEmail = storage.getUserData().email;
+    const userEmail = getStorageValue('userEmail');
 
     // Validate email
     if (!email) {
@@ -446,16 +445,13 @@ class CreateGroupPage {
       const payload = {
         groupName: this.formData.groupName,
         currency: this.formData.currency,
-        monthlyContribution: this.formData.monthlyContribution,
-        groupSize: this.formData.groupSize,
+        monthlyContribution: parseInt(this.formData.monthlyContribution),
+        groupSize: parseInt(this.formData.groupSize),
         startMonth: this.formData.startMonth,
-        paymentWindow: {
-          startDay: 1,
-          endDay: this.formData.paymentEndDay
-        },
-        penaltyRules: this.formData.penaltyAmount,
+        paymentWindowEndDay: parseInt(this.formData.paymentEndDay),
+        penaltyRules: parseInt(this.formData.penaltyAmount),
         turnOrderPolicy: this.formData.turnOrderPolicy,
-        memberEmails: this.memberEmails
+        members: this.memberEmails
       };
 
       // Add turn order if fixed policy
@@ -463,12 +459,12 @@ class CreateGroupPage {
         payload.turnOrder = this.turnOrder;
       }
 
-      const response = await api.post('/groups', payload);
+      const response = await apiPost('/groups', payload);
 
       if (response.success) {
         this.showNotification('Group created successfully!', 'success');
         setTimeout(() => {
-          window.location.href = `groupDetail.html?groupId=${response.group.groupId}`;
+          window.location.href = `groupDetail.html?groupId=${response.data._id}`;
         }, 1500);
       } else {
         throw new Error(response.message || 'Failed to create group');

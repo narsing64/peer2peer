@@ -1,4 +1,10 @@
 // Group Detail Page Logic
+import { isAuthenticated, getStorageValue, apiGet, apiPost, apiPut } from '../shared/api.js';
+import { API_BASE_URL } from '../shared/constants.js';
+
+// Derive backend URL from API_BASE_URL (remove '/api' suffix)
+const BACKEND_URL = API_BASE_URL.replace('/api', '');
+
 const GroupDetailPage = {
     groupId: null,
     groupData: null,
@@ -13,11 +19,16 @@ const GroupDetailPage = {
             return;
         }
 
-        this.currentUser = Storage.getUser();
-        if (!this.currentUser) {
+        if (!isAuthenticated()) {
             window.location.href = 'signin.html';
             return;
         }
+
+        this.currentUser = {
+            userId: getStorageValue('userId'),
+            email: getStorageValue('userEmail'),
+            fullName: getStorageValue('userFullName')
+        };
 
         this.attachEventListeners();
         this.loadGroupDetails();
@@ -25,7 +36,7 @@ const GroupDetailPage = {
 
     getGroupIdFromURL() {
         const params = new URLSearchParams(window.location.search);
-        return params.get('id');
+        return params.get('groupId') || params.get('id');
     },
 
     attachEventListeners() {
@@ -57,12 +68,18 @@ const GroupDetailPage = {
     async loadGroupDetails() {
         this.showLoading(true);
         try {
-            const response = await API.get(`/groups/${this.groupId}`);
+            const response = await apiGet(`/groups/${this.groupId}`);
             if (response.success) {
-                this.groupData = response.data;
-                this.isAdmin = this.groupData.adminId === this.currentUser.userId;
+                this.groupData = response.data.group;
+                // Add current month payments to groupData for progress calculation
+                this.groupData.currentMonthPayments = response.data.currentMonthPayments || [];
+                this.isAdmin = this.groupData.adminId === this.currentUser.userId || 
+                               this.groupData.adminId._id === this.currentUser.userId;
                 this.renderGroupDetails();
-                this.loadMembers();
+                // Members are included in the group details response
+                if (response.data.members) {
+                    this.renderMembers(response.data.members);
+                }
                 this.loadPayments();
                 this.loadPayouts();
                 this.loadDisputes();
@@ -84,7 +101,7 @@ const GroupDetailPage = {
         document.getElementById('groupName').textContent = group.groupName;
         document.getElementById('groupStatus').textContent = group.groupStatus;
         document.getElementById('groupStatus').className = `badge ${group.groupStatus}`;
-        document.getElementById('adminName').textContent = group.adminName || 'Admin';
+        document.getElementById('adminName').textContent = group.adminId?.fullName || group.adminName || 'Admin';
         document.getElementById('memberCount').textContent = `${group.currentMemberCount || 0}/${group.groupSize}`;
         document.getElementById('contribution').textContent = `${group.currency}${group.monthlyContribution}`;
 
@@ -98,9 +115,11 @@ const GroupDetailPage = {
         document.getElementById('duration').textContent = `${group.duration} months`;
         document.getElementById('startDate').textContent = this.formatDate(group.startMonth);
         document.getElementById('currentMonth').textContent = `Month ${group.currentPayoutMonth + 1} of ${group.duration}`;
-        document.getElementById('paymentWindow').textContent = `1st - ${group.paymentWindow.endDay}th`;
+        document.getElementById('paymentWindow').textContent = group.paymentWindow 
+            ? `1st - ${group.paymentWindow.endDay}th` 
+            : 'Not set';
         document.getElementById('turnPolicy').textContent = this.formatTurnPolicy(group.turnOrderPolicy);
-        document.getElementById('penalty').textContent = `${group.currency}${group.penaltyRules}`;
+        document.getElementById('penalty').textContent = `${group.currency}${group.penaltyRules || 0}`;
 
         // Current payout
         this.renderCurrentPayout();
@@ -111,12 +130,15 @@ const GroupDetailPage = {
 
     renderCurrentPayout() {
         const group = this.groupData;
-        const recipient = group.currentPayoutRecipient;
+        const recipient = group.currentPayoutRecipientId || group.currentPayoutRecipient;
 
         if (recipient) {
-            document.getElementById('recipientAvatar').textContent = recipient.fullName.charAt(0);
-            document.getElementById('recipientName').textContent = recipient.fullName;
-            document.getElementById('recipientContact').textContent = recipient.contact;
+            const fullName = recipient.fullName || 'Unknown';
+            const contact = recipient.email || recipient.contact || 'N/A';
+            
+            document.getElementById('recipientAvatar').textContent = fullName.charAt(0);
+            document.getElementById('recipientName').textContent = fullName;
+            document.getElementById('recipientContact').textContent = contact;
         } else {
             document.getElementById('recipientName').textContent = 'Not Yet Determined';
             document.getElementById('recipientContact').textContent = '-';
@@ -149,12 +171,16 @@ const GroupDetailPage = {
             const statusClass = isCompleted ? 'completed' : isCurrent ? 'current' : '';
             const statusText = isCompleted ? 'Received' : isCurrent ? 'Current' : 'Pending';
 
+            // Handle cases where member might be undefined or not fully populated
+            const fullName = member?.fullName || 'Unknown Member';
+            const contact = member?.contact || member?.email || 'N/A';
+
             return `
                 <div class="turn-item ${statusClass}">
                     <div class="turn-number">${idx + 1}</div>
                     <div class="turn-member">
-                        <strong>${member.fullName}</strong>
-                        <span>${member.contact}</span>
+                        <strong>${fullName}</strong>
+                        <span>${contact}</span>
                     </div>
                     <span class="turn-status ${statusText.toLowerCase()}">${statusText}</span>
                 </div>
@@ -163,14 +189,8 @@ const GroupDetailPage = {
     },
 
     async loadMembers() {
-        try {
-            const response = await API.get(`/groups/${this.groupId}/members`);
-            if (response.success) {
-                this.renderMembers(response.data);
-            }
-        } catch (error) {
-            console.error('Error loading members:', error);
-        }
+        // Members are loaded with group details, no separate endpoint needed
+        // This method is kept for compatibility but does nothing
     },
 
     renderMembers(members) {
@@ -202,13 +222,19 @@ const GroupDetailPage = {
 
     async loadPayments() {
         try {
-            const response = await API.get(`/payments/${this.groupId}/${this.selectedMonth}`);
+            const response = await apiGet(`/payments/${this.groupId}/${this.selectedMonth}`);
             if (response.success) {
                 this.renderPayments(response.data);
                 this.updatePaymentActions();
             }
         } catch (error) {
-            console.error('Error loading payments:', error);
+            // It's normal to not have payments for every cycle yet
+            if (error.status === 404) {
+                this.renderPayments([]);
+                this.updatePaymentActions();
+            } else {
+                console.error('Error loading payments:', error);
+            }
         }
     },
 
@@ -284,12 +310,18 @@ const GroupDetailPage = {
 
     async loadPayouts() {
         try {
-            const response = await API.get(`/payouts/${this.groupId}`);
+            // Get payouts for current cycle
+            const response = await apiGet(`/payouts/${this.groupId}/${this.selectedMonth}`);
             if (response.success) {
                 this.renderPayouts(response.data);
             }
         } catch (error) {
-            console.error('Error loading payouts:', error);
+            // It's normal to not have payouts for every cycle
+            if (error.status === 404) {
+                this.renderPayouts([]);
+            } else {
+                console.error('Error loading payouts:', error);
+            }
         }
     },
 
@@ -301,7 +333,12 @@ const GroupDetailPage = {
             return;
         }
 
-        payoutsList.innerHTML = payouts.map(payout => `
+        console.log('Rendering payouts:', payouts);
+        console.log('Is Admin?', this.isAdmin);
+
+        payoutsList.innerHTML = payouts.map(payout => {
+            console.log(`Payout status: "${payout.payoutStatus}", isAdmin: ${this.isAdmin}`);
+            return `
             <div class="payout-item">
                 <div class="payout-header">
                     <h4>Month ${payout.cycleMonth + 1} Payout</h4>
@@ -333,17 +370,28 @@ const GroupDetailPage = {
                     </button>
                 ` : ''}
             </div>
-        `).join('');
+        `;
+        }).join('');
     },
 
     async loadDisputes() {
         try {
-            const response = await API.get(`/disputes/${this.groupId}`);
+            // Admin sees all disputes, members see only their own
+            const endpoint = this.isAdmin 
+                ? `/disputes/${this.groupId}` 
+                : `/disputes/my-disputes/${this.groupId}`;
+            
+            const response = await apiGet(endpoint);
             if (response.success) {
                 this.renderDisputes(response.data);
             }
         } catch (error) {
-            console.error('Error loading disputes:', error);
+            // It's normal to not have disputes
+            if (error.status === 404 || error.status === 403) {
+                this.renderDisputes([]);
+            } else {
+                console.error('Error loading disputes:', error);
+            }
         }
     },
 
@@ -406,7 +454,7 @@ const GroupDetailPage = {
             formData.append('paymentProof', document.getElementById('paymentProof').files[0]);
             formData.append('notes', document.getElementById('paymentNotes').value);
 
-            const response = await API.postFormData('/payments', formData);
+            const response = await apiPost('/payments', formData);
             
             if (response.success) {
                 this.showNotification('Payment submitted successfully', 'success');
@@ -440,7 +488,7 @@ const GroupDetailPage = {
                 formData.append('attachment', attachment);
             }
 
-            const response = await API.postFormData('/disputes', formData);
+            const response = await apiPost('/disputes', formData);
             
             if (response.success) {
                 this.showNotification('Dispute filed successfully', 'success');
@@ -462,7 +510,7 @@ const GroupDetailPage = {
         if (!confirm('Approve this payment?')) return;
 
         try {
-            const response = await API.put(`/payments/${paymentId}/approve`);
+            const response = await apiPut(`/payments/${paymentId}/approve`);
             if (response.success) {
                 this.showNotification('Payment approved', 'success');
                 this.loadPayments();
@@ -478,7 +526,7 @@ const GroupDetailPage = {
         if (!reason) return;
 
         try {
-            const response = await API.put(`/payments/${paymentId}/reject`, { reason });
+            const response = await apiPut(`/payments/${paymentId}/reject`, { reason });
             if (response.success) {
                 this.showNotification('Payment rejected', 'success');
                 this.loadPayments();
@@ -492,7 +540,7 @@ const GroupDetailPage = {
         if (!confirm('Mark this payout as completed?')) return;
 
         try {
-            const response = await API.post(`/payouts/${payoutId}/complete`);
+            const response = await apiPut(`/payouts/${payoutId}/complete`);
             if (response.success) {
                 this.showNotification('Payout marked as completed', 'success');
                 this.loadPayouts();
@@ -508,7 +556,7 @@ const GroupDetailPage = {
         if (!response) return;
 
         try {
-            const result = await API.put(`/disputes/${disputeId}/resolve`, {
+            const result = await apiPut(`/disputes/${disputeId}/resolve`, {
                 status: resolution,
                 adminResponse: response
             });
@@ -523,7 +571,9 @@ const GroupDetailPage = {
     },
 
     viewProof(url) {
-        window.open(url, '_blank');
+        // If URL is relative (starts with /), prepend backend URL
+        const fullUrl = url.startsWith('/') ? `${BACKEND_URL}${url}` : url;
+        window.open(fullUrl, '_blank');
     },
 
     inviteMembers() {
@@ -586,6 +636,9 @@ const GroupDetailPage = {
         // Event delegation is handled through onclick attributes in the rendered HTML
     }
 };
+
+// Expose GroupDetailPage to global scope for onclick handlers
+window.GroupDetailPage = GroupDetailPage;
 
 // Initialize on DOM ready
 document.addEventListener('DOMContentLoaded', () => {

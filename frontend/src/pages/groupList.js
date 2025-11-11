@@ -1,7 +1,6 @@
 // src/pages/groupList.js
 
-import storage from '../shared/storage.js';
-import api from '../shared/api.js';
+import { isAuthenticated, apiGet } from '../shared/api.js';
 import { GROUP_STATUS, ROLE } from '../shared/constants.js';
 
 class GroupListPage {
@@ -15,7 +14,7 @@ class GroupListPage {
 
   async init() {
     // Check authentication
-    if (!storage.isAuthenticated()) {
+    if (!isAuthenticated()) {
       window.location.href = 'signin.html';
       return;
     }
@@ -77,7 +76,7 @@ class GroupListPage {
     pagination.style.display = 'none';
 
     try {
-      const response = await api.get(`/groups?page=${this.currentPage}&limit=${this.limit}`);
+      const response = await apiGet('/groups', { page: this.currentPage, limit: this.limit });
       
       if (response.success) {
         this.groups = response.groups || [];

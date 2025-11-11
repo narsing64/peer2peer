@@ -41,6 +41,19 @@ const errorHandler = (err, req, res, next) => {
     error.message = message;
   }
 
+  // Multer file upload errors
+  if (err.name === 'MulterError') {
+    error.statusCode = 400;
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      error.message = 'File too large. Maximum size is 5MB';
+    } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+      error.message = 'Unexpected field in form data';
+    } else {
+      error.message = 'File upload error: ' + err.message;
+    }
+  }
+
+  // Ensure we always send JSON
   res.status(error.statusCode || 500).json({
     success: false,
     message: error.message || 'Server Error',

@@ -99,9 +99,24 @@ exports.getGroupDisputes = async (req, res, next) => {
       .populate('filedByUserId', 'fullName email')
       .sort({ createdAt: -1 });
 
+    // Transform disputes to match frontend expectations
+    const transformedDisputes = disputes.map(d => ({
+      disputeId: d._id,
+      filedByUser: d.filedByUserId.fullName,
+      filedByEmail: d.filedByUserId.email,
+      disputeType: d.disputeType,
+      description: d.description,
+      status: d.status,
+      attachmentUrl: d.attachmentUrl,
+      adminResponse: d.adminResponse,
+      createdAt: d.createdAt,
+      resolvedDate: d.resolvedDate,
+      cycleMonth: d.cycleMonth
+    }));
+
     res.status(200).json({
       success: true,
-      data: disputes
+      data: transformedDisputes
     });
   } catch (error) {
     next(error);
@@ -119,11 +134,27 @@ exports.getMyDisputes = async (req, res, next) => {
     const disputes = await Dispute.find({
       groupId,
       filedByUserId: userId
-    }).sort({ createdAt: -1 });
+    }).populate('filedByUserId', 'fullName email')
+      .sort({ createdAt: -1 });
+
+    // Transform disputes to match frontend expectations
+    const transformedDisputes = disputes.map(d => ({
+      disputeId: d._id,
+      filedByUser: d.filedByUserId.fullName,
+      filedByEmail: d.filedByUserId.email,
+      disputeType: d.disputeType,
+      description: d.description,
+      status: d.status,
+      attachmentUrl: d.attachmentUrl,
+      adminResponse: d.adminResponse,
+      createdAt: d.createdAt,
+      resolvedDate: d.resolvedDate,
+      cycleMonth: d.cycleMonth
+    }));
 
     res.status(200).json({
       success: true,
-      data: disputes
+      data: transformedDisputes
     });
   } catch (error) {
     next(error);

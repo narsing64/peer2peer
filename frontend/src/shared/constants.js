@@ -9,6 +9,10 @@ export const API_BASE_URL = isLocalhost
   ? 'http://localhost:5000/api'
   : 'https://api.peer2loan.com/api';
 
+export const BACKEND_URL = isLocalhost
+  ? 'http://localhost:5000'
+  : 'https://api.peer2loan.com';
+
 export const CURRENCIES = ['Rs.', '$', '€'];
 
 export const TURN_ORDER_POLICIES = ['fixed', 'randomized', 'admin_approval'];

@@ -1,6 +1,6 @@
 // backend/controllers/authController.js
 const User = require('../models/User');
-const { generateToken } = require('../middleware/authMiddleware');
+const { generateToken, generateTokenPair } = require('../middleware/authMiddleware');
 
 // @desc    Register new user
 // @route   POST /api/auth/signup
@@ -26,21 +26,21 @@ exports.signup = async (req, res, next) => {
       passwordHash: password // Will be hashed by pre-save hook
     });
 
-    // Generate token
-    const token = generateToken(user._id);
+    // Generate tokens
+    const tokens = generateTokenPair(user._id);
 
     res.status(201).json({
       success: true,
       message: 'User registered successfully',
       data: {
         user: {
-          id: user._id,
+          userId: user._id,
           fullName: user.fullName,
           email: user.email,
           phone: user.phone
-        },
-        token
-      }
+        }
+      },
+      tokens
     });
   } catch (error) {
     next(error);
@@ -80,21 +80,21 @@ exports.signin = async (req, res, next) => {
       });
     }
 
-    // Generate token
-    const token = generateToken(user._id);
+    // Generate tokens
+    const tokens = generateTokenPair(user._id);
 
     res.status(200).json({
       success: true,
       message: 'Login successful',
       data: {
         user: {
-          id: user._id,
+          userId: user._id,
           fullName: user.fullName,
           email: user.email,
           phone: user.phone
-        },
-        token
-      }
+        }
+      },
+      tokens
     });
   } catch (error) {
     next(error);
@@ -126,9 +126,68 @@ exports.getMe = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      data: user
+      data: {
+        user: {
+          userId: user._id,
+          fullName: user.fullName,
+          email: user.email,
+          phone: user.phone
+        }
+      }
     });
   } catch (error) {
     next(error);
+  }
+};
+
+// @desc    Refresh access token
+// @route   POST /api/auth/refresh-token
+// @access  Public
+exports.refreshToken = async (req, res, next) => {
+  try {
+    const { refreshToken } = req.body;
+
+    if (!refreshToken) {
+      return res.status(400).json({
+        success: false,
+        message: 'Refresh token is required'
+      });
+    }
+
+    // Verify refresh token
+    const jwt = require('jsonwebtoken');
+    const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET);
+
+    // Get user
+    const user = await User.findById(decoded.id);
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    // Check if user is active
+    if (!user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: 'Account is deactivated'
+      });
+    }
+
+    // Generate new token pair
+    const { generateTokenPair } = require('../middleware/authMiddleware');
+    const tokens = generateTokenPair(user._id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Token refreshed successfully',
+      tokens
+    });
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      message: 'Invalid or expired refresh token'
+    });
   }
 };

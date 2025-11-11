@@ -235,12 +235,15 @@ async function handleSignup(e) {
     // Success
     formSuccess.textContent = 'Account created successfully! Redirecting to signin...';
     
-    // Store success message (can be displayed on signin page)
-    sessionStorage.setItem('signupSuccess', 'Account created. Please sign in with your credentials.');
+    // Store success message and user email for convenience
+    sessionStorage.setItem('signupSuccess', 'Account created successfully! Please sign in with your credentials.');
+    if (data.data && data.data.user) {
+      localStorage.setItem('rememberEmail', data.data.user.email);
+    }
     
     // Redirect to signin after 2 seconds
     setTimeout(() => {
-      window.location.href = '../signin';
+      window.location.href = 'signin.html';
     }, 2000);
     
   } catch (error) {

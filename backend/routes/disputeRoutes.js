@@ -43,8 +43,9 @@ const upload = multer({
 router.use(protect);
 
 router.post('/', upload.single('attachment'), validate('fileDispute'), fileDispute);
-router.get('/:groupId', getGroupDisputes);
+// More specific routes must come before generic ones
 router.get('/my-disputes/:groupId', getMyDisputes);
+router.get('/:groupId', getGroupDisputes);
 router.put('/:disputeId/resolve', resolveDispute);
 
 module.exports = router;

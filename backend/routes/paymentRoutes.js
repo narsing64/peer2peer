@@ -42,7 +42,8 @@ const upload = multer({
 // All routes are protected
 router.use(protect);
 
-router.post('/', upload.single('paymentProof'), validate('submitPayment'), submitPayment);
+// Note: validation happens in the controller after multer processes the file
+router.post('/', upload.single('paymentProof'), submitPayment);
 router.put('/:paymentId/approve', approvePayment);
 router.get('/:groupId/:cycleMonth', getPaymentsByCycle);
 router.get('/:groupId/:cycleMonth/summary', getPaymentSummary);

@@ -14,16 +14,13 @@ import {
 import {
   apiGet,
   apiPost,
-  apiDelete
-} from '../shared/api.js';
-
-import {
+  apiDelete,
+  clearAuthData,
+  getAuthTokens,
   isAuthenticated,
   getStorageValue,
-  removeStorageValue,
-  clearAuthData,
-  getAuthTokens
-} from '../shared/storage.js';
+  removeStorageValue
+} from '../shared/api.js';
 
 import {
   formatCurrency,
@@ -54,6 +51,7 @@ const notificationItemTemplate = document.getElementById('notificationItemTempla
 // State
 let adminGroups = [];
 let memberGroups = [];
+let pendingInvitations = [];
 let notificationsData = [];
 
 /**
@@ -61,7 +59,7 @@ let notificationsData = [];
  */
 function checkAuthentication() {
   if (!isAuthenticated()) {
-    window.location.href = '../signin';
+    window.location.href = 'signin.html';
     return false;
   }
   return true;
@@ -88,12 +86,14 @@ async function loadDashboard() {
   showLoadingSpinner(true);
   
   try {
-    const response = await apiGet('../dashboard');
+    const response = await apiGet('/dashboard');
     
     if (response.success) {
-      adminGroups = response.groupsAsAdmin || [];
-      memberGroups = response.groupsAsMember || [];
+      adminGroups = response.data?.adminGroups || [];
+      memberGroups = response.data?.memberGroups || [];
+      pendingInvitations = response.data?.pendingInvitations || [];
       
+      renderPendingInvitations();
       renderAdminGroups();
       renderMemberGroups();
       
@@ -153,6 +153,89 @@ function renderMemberGroups() {
 }
 
 /**
+ * Render pending invitations
+ */
+function renderPendingInvitations() {
+  const section = document.getElementById('pendingInvitationsSection');
+  const container = document.getElementById('pendingInvitationsList');
+
+  if (!pendingInvitations || pendingInvitations.length === 0) {
+    if (section) section.style.display = 'none';
+    return;
+  }
+
+  if (section) section.style.display = 'block';
+  if (!container) return;
+
+  container.innerHTML = pendingInvitations.map(invitation => `
+    <div class="invitation-card" data-group-id="${invitation.groupId._id}" style="background: #fff; border: 2px solid #4CAF50; border-radius: 8px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+      <div class="invitation-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h4 style="margin: 0; color: #333;">${invitation.groupId.groupName}</h4>
+        <span class="invitation-badge" style="background: #4CAF50; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px;">New</span>
+      </div>
+      <div class="invitation-body" style="margin-bottom: 12px;">
+        <p style="margin: 4px 0;"><strong>Monthly Contribution:</strong> ${invitation.groupId.currency}${invitation.groupId.monthlyContribution}</p>
+        <p style="margin: 4px 0;"><strong>Admin:</strong> ${invitation.groupId.adminId?.fullName || 'Admin'}</p>
+      </div>
+      <div class="invitation-actions" style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button class="btn-danger btn-small" onclick="handleRejectInvitation('${invitation.groupId._id}')" style="padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; background: #f44336; color: white;">Reject</button>
+        <button class="btn-primary btn-small" onclick="handleAcceptInvitation('${invitation.groupId._id}')" style="padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; background: #4CAF50; color: white;">Accept</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/**
+ * Handle accepting an invitation
+ */
+async function handleAcceptInvitation(groupId) {
+  try {
+    // Get user info from storage
+    const fullName = getStorageValue('userFullName') || 'User';
+    const phone = getStorageValue('userPhone') || '';
+    const email = getStorageValue('userEmail') || '';
+    
+    const response = await apiPost(`/groups/${groupId}/accept`, {
+      fullName: fullName,
+      contact: phone,
+      preferredPayoutAccount: email || 'Not set',
+      emergencyContact: phone || 'Not set'
+    });
+    
+    if (response.success) {
+      showNotification('Invitation accepted! Welcome to the group.', 'success');
+      // Reload dashboard to update groups
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
+    }
+  } catch (error) {
+    showNotification('Failed to accept invitation: ' + error.message, 'error');
+  }
+}
+
+/**
+ * Handle rejecting an invitation
+ */
+async function handleRejectInvitation(groupId) {
+  if (!confirm('Are you sure you want to reject this invitation?')) {
+    return;
+  }
+  
+  try {
+    const response = await apiPost(`/groups/${groupId}/reject`);
+    if (response.success) {
+      showNotification('Invitation rejected', 'success');
+      // Remove from UI
+      pendingInvitations = pendingInvitations.filter(inv => inv.groupId._id !== groupId);
+      renderPendingInvitations();
+    }
+  } catch (error) {
+    showNotification('Failed to reject invitation: ' + error.message, 'error');
+  }
+}
+
+/**
  * Create group card from template
  * @param {object} group - Group data
  * @param {string} role - "admin" or "member"
@@ -177,7 +260,7 @@ function createGroupCard(group, role) {
   // View Details button
   const viewBtn = clone.getElementById('cardViewBtn');
   viewBtn.addEventListener('click', () => {
-    handleViewGroup(group.groupId);
+    handleViewGroup(group._id || group.groupId);
   });
   
   return clone;
@@ -191,7 +274,7 @@ async function loadNotifications() {
     const response = await apiGet('/notifications', { page: 1, limit: 20 });
     
     if (response.success) {
-      notificationsData = response.notifications || [];
+      notificationsData = response.data?.notifications || [];
       
       // Update badge
       const unreadCount = notificationsData.filter(n => !n.isRead).length;
@@ -303,14 +386,14 @@ async function handleDeleteNotification(notificationId) {
  * @param {string} groupId - Group ID
  */
 function handleViewGroup(groupId) {
-  window.location.href = `/groups/${groupId}`;
+  window.location.href = `groupDetail.html?id=${groupId}`;
 }
 
 /**
  * Handle create group
  */
 function handleCreateGroup() {
-  window.location.href = '/groups/create';
+  window.location.href = 'createGroup.html';
 }
 
 /**
@@ -330,7 +413,7 @@ async function handleLogout() {
     clearAuthData();
     
     // Redirect to signin
-    window.location.href = '../signin';
+    window.location.href = 'signin.html';
   }
 }
 
@@ -348,6 +431,15 @@ function showLoadingSpinner(show) {
  */
 function showError(message) {
   alert(message); // In production, use a toast notification
+}
+
+function showNotification(message, type = 'success') {
+  // Simple notification - in production, use a toast library
+  if (type === 'success') {
+    alert('✅ ' + message);
+  } else {
+    alert('❌ ' + message);
+  }
 }
 
 /**
@@ -427,6 +519,10 @@ function initializeDashboard() {
   // Load dashboard data
   loadDashboard();
 }
+
+// Make functions globally accessible for onclick handlers
+window.handleAcceptInvitation = handleAcceptInvitation;
+window.handleRejectInvitation = handleRejectInvitation;
 
 // Start on page load
 window.addEventListener('load', initializeDashboard);

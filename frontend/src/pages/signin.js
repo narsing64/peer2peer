@@ -160,7 +160,7 @@ async function handleSignin(e) {
     };
     
     // API Call
-    const response = await fetch(`${API_BASE_URL}/signin`, {
+    const response = await fetch(`${API_BASE_URL}/auth/signin`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -177,15 +177,21 @@ async function handleSignin(e) {
     // Store tokens
     storeTokens(data.tokens, rememberMeCheckbox.checked);
     
-    // Fetch and store user profile
-    await fetchAndStoreUserProfile(data.tokens.accessToken);
+    // Store user data
+    if (data.data && data.data.user) {
+      const user = data.data.user;
+      sessionStorage.setItem('userId', user.userId);
+      sessionStorage.setItem('userEmail', user.email);
+      sessionStorage.setItem('userFullName', user.fullName);
+      sessionStorage.setItem('userPhone', user.phone);
+    }
     
     // Success
     formSuccess.textContent = 'Sign in successful! Redirecting...';
     
     // Redirect to dashboard after 1 second
     setTimeout(() => {
-      window.location.href = '../dashboard';
+      window.location.href = 'dashboard.html';
     }, 1000);
     
   } catch (error) {
@@ -260,7 +266,7 @@ rememberMeCheckbox.addEventListener('change', () => {
 window.addEventListener('load', () => {
   const accessToken = sessionStorage.getItem('accessToken') || localStorage.getItem('accessToken');
   if (accessToken) {
-    window.location.href = '../dashboard';
+    window.location.href = 'dashboard.html';
   }
   
   initializePage();

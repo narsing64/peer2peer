@@ -29,9 +29,9 @@ const schemas = {
 
   joinGroup: Joi.object({
     fullName: Joi.string().required().min(2).max(100),
-    contact: Joi.string().pattern(/^\d{10}$/).required(),
+    contact: Joi.string().allow('').optional(),
     preferredPayoutAccount: Joi.string().required(),
-    emergencyContact: Joi.string().pattern(/^\d{10}$/).required()
+    emergencyContact: Joi.string().allow('').optional()
   }),
 
   submitPayment: Joi.object({
