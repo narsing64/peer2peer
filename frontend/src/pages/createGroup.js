@@ -62,10 +62,25 @@ class CreateGroupPage {
   }
 
   setMinStartMonth() {
+    const startMonthInput = document.getElementById('startMonth');
+    if (!startMonthInput) return;
+    
     const today = new Date();
     const year = today.getFullYear();
     const month = String(today.getMonth() + 1).padStart(2, '0');
-    document.getElementById('startMonth').min = `${year}-${month}`;
+    const minDate = `${year}-${month}`;
+    
+    startMonthInput.min = minDate;
+    
+    // Set default value to current month if not set
+    if (!startMonthInput.value) {
+      startMonthInput.value = minDate;
+    }
+    
+    // Ensure the input is visible and styled
+    startMonthInput.style.display = 'block';
+    startMonthInput.style.width = '100%';
+    startMonthInput.style.padding = '12px 16px';
   }
 
   updatePolicyDescription() {
@@ -100,7 +115,8 @@ class CreateGroupPage {
   }
 
   updateRequiredMembers(groupSize) {
-    const required = Math.max(0, groupSize - 1); // Minus admin
+    // groupSize represents members excluding admin
+    const required = Math.max(0, groupSize);
     document.getElementById('requiredMembers').textContent = required;
   }
 
@@ -402,7 +418,8 @@ class CreateGroupPage {
 
   validateStep3() {
     const groupSize = parseInt(document.getElementById('groupSize').value);
-    const requiredMembers = groupSize - 1; // Minus admin
+    // groupSize represents members excluding admin
+    const requiredMembers = groupSize;
 
     if (this.memberEmails.length < requiredMembers) {
       this.showNotification(`Please add ${requiredMembers} members (currently ${this.memberEmails.length})`, 'error');
@@ -442,23 +459,48 @@ class CreateGroupPage {
     document.getElementById('loadingModal').style.display = 'flex';
 
     try {
+      // Validate members array
+      if (!this.memberEmails || !Array.isArray(this.memberEmails) || this.memberEmails.length === 0) {
+        throw new Error('Please add at least one member email address');
+      }
+
+      // Validate all required fields
+      if (!this.formData.groupName || !this.formData.currency || !this.formData.monthlyContribution || 
+          !this.formData.groupSize || !this.formData.startMonth || !this.formData.paymentEndDay || 
+          !this.formData.turnOrderPolicy) {
+        throw new Error('Please fill in all required fields');
+      }
+
+      // Ensure startMonth is in correct format (YYYY-MM)
+      let startMonth = this.formData.startMonth;
+      if (startMonth && !startMonth.includes('-')) {
+        // If it's not in YYYY-MM format, try to convert it
+        const date = new Date(startMonth);
+        if (!isNaN(date.getTime())) {
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          startMonth = `${year}-${month}`;
+        }
+      }
+
       const payload = {
-        groupName: this.formData.groupName,
+        groupName: this.formData.groupName.trim(),
         currency: this.formData.currency,
         monthlyContribution: parseInt(this.formData.monthlyContribution),
         groupSize: parseInt(this.formData.groupSize),
-        startMonth: this.formData.startMonth,
+        startMonth: startMonth,
         paymentWindowEndDay: parseInt(this.formData.paymentEndDay),
-        penaltyRules: parseInt(this.formData.penaltyAmount),
+        penaltyRules: parseInt(this.formData.penaltyAmount) || 0,
         turnOrderPolicy: this.formData.turnOrderPolicy,
-        members: this.memberEmails
+        members: this.memberEmails.filter(email => email && email.trim()) // Filter out empty emails
       };
 
       // Add turn order if fixed policy
-      if (this.formData.turnOrderPolicy === 'fixed') {
+      if (this.formData.turnOrderPolicy === 'fixed' && this.turnOrder && this.turnOrder.length > 0) {
         payload.turnOrder = this.turnOrder;
       }
 
+      console.log('Creating group with payload:', payload);
       const response = await apiPost('/groups', payload);
 
       if (response.success) {
@@ -467,12 +509,39 @@ class CreateGroupPage {
           window.location.href = `groupDetail.html?groupId=${response.data._id}`;
         }, 1500);
       } else {
-        throw new Error(response.message || 'Failed to create group');
+        // Show detailed validation errors if available
+        let errorMessage = response.message || 'Failed to create group';
+        if (response.errors && Array.isArray(response.errors)) {
+          errorMessage = 'Validation errors:\n' + response.errors.join('\n');
+        }
+        throw new Error(errorMessage);
       }
     } catch (error) {
       console.error('Error creating group:', error);
+      console.error('Error details:', {
+        message: error.message,
+        errors: error.errors,
+        response: error.response,
+        status: error.status
+      });
+      
       document.getElementById('loadingModal').style.display = 'none';
-      this.showNotification(error.message || 'Failed to create group', 'error');
+      
+      // Display detailed error message
+      let errorMessage = error.message || 'Failed to create group';
+      
+      // Check if error has detailed validation errors
+      if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+        errorMessage = 'Validation errors:\n\n' + error.errors.join('\n');
+        console.error('Validation errors:', error.errors);
+      } else if (error.response && error.response.errors && Array.isArray(error.response.errors)) {
+        errorMessage = 'Validation errors:\n\n' + error.response.errors.join('\n');
+        console.error('Validation errors from response:', error.response.errors);
+      }
+      
+      // Show error in alert for better visibility
+      alert(errorMessage);
+      this.showNotification(errorMessage, 'error');
     }
   }
 

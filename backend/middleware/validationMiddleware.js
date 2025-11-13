@@ -21,10 +21,15 @@ const schemas = {
     members: Joi.array().items(Joi.string().email()).min(1).required(),
     monthlyContribution: Joi.number().integer().min(1).required(),
     groupSize: Joi.number().integer().min(2).required(),
-    startMonth: Joi.date().required(),
+    startMonth: Joi.alternatives().try(
+      Joi.date(),
+      Joi.string().isoDate(),
+      Joi.string().pattern(/^\d{4}-\d{2}$/) // Accept YYYY-MM format from month input
+    ).required(),
     paymentWindowEndDay: Joi.number().integer().min(1).max(31).required(),
     penaltyRules: Joi.number().integer().min(0).required(),
-    turnOrderPolicy: Joi.string().valid('fixed', 'randomized', 'admin_approval').required()
+    turnOrderPolicy: Joi.string().valid('fixed', 'randomized', 'admin_approval').required(),
+    turnOrder: Joi.array().items(Joi.string()).optional()
   }),
 
   joinGroup: Joi.object({
@@ -63,7 +68,21 @@ exports.validate = (schemaName) => {
     const { error } = schema.validate(req.body, { abortEarly: false });
 
     if (error) {
-      const errors = error.details.map(detail => detail.message);
+      const errors = error.details.map(detail => {
+        // Make error messages more user-friendly
+        let message = detail.message;
+        // Replace field names with more readable labels
+        message = message.replace(/\"groupName\"/g, 'Group name');
+        message = message.replace(/\"currency\"/g, 'Currency');
+        message = message.replace(/\"members\"/g, 'Members');
+        message = message.replace(/\"monthlyContribution\"/g, 'Monthly contribution');
+        message = message.replace(/\"groupSize\"/g, 'Group size');
+        message = message.replace(/\"startMonth\"/g, 'Start month');
+        message = message.replace(/\"paymentWindowEndDay\"/g, 'Payment window end day');
+        message = message.replace(/\"penaltyRules\"/g, 'Penalty rules');
+        message = message.replace(/\"turnOrderPolicy\"/g, 'Turn order policy');
+        return message;
+      });
       return res.status(400).json({
         success: false,
         message: 'Validation error',

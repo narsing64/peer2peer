@@ -6,7 +6,7 @@ const Notification = require('../models/Notification');
 const AuditLog = require('../models/AuditLog');
 const { isPaymentWindowClosed } = require('../utils/helpers');
 const { checkAndCreatePayout } = require('../utils/payoutHelper');
-const { PAYMENT_STATUS, NOTIFICATION_TYPES, ROLES } = require('../config/constants');
+const { PAYMENT_STATUS, NOTIFICATION_TYPES, ROLES, JOIN_STATUS } = require('../config/constants');
 
 // @desc    Submit payment proof
 // @route   POST /api/payments
@@ -37,34 +37,72 @@ exports.submitPayment = async (req, res, next) => {
       });
     }
 
-    // Check if user is a member
+    // Handle both populated and non-populated adminId
+    let adminIdStr;
+    if (group.adminId) {
+      if (group.adminId._id) {
+        // Populated adminId
+        adminIdStr = group.adminId._id.toString();
+      } else {
+        // Non-populated adminId (ObjectId)
+        adminIdStr = group.adminId.toString();
+      }
+    } else {
+      adminIdStr = null;
+    }
+    
+    const userIdStr = memberId.toString();
+    
+    // Check if user is the admin of the group
+    const isGroupAdmin = adminIdStr && adminIdStr === userIdStr;
+    
+    // Check if user is a member (admin should also have a GroupMember record, but check both)
     const membership = await GroupMember.findOne({
       groupId,
-      userId: memberId,
-      role: ROLES.MEMBER
+      userId: memberId
     });
 
-    if (!membership) {
+    // Allow if user is group admin OR has a membership record
+    if (!isGroupAdmin && !membership) {
+      console.error('Payment submission denied:', {
+        userId: userIdStr,
+        adminId: adminIdStr,
+        isGroupAdmin,
+        hasMembership: !!membership,
+        groupId: groupId.toString()
+      });
       return res.status(403).json({
         success: false,
         message: 'You are not a member of this group'
       });
     }
 
+    // Determine if user is admin (check both membership role and group adminId)
+    const isAdmin = isGroupAdmin || (membership && membership.role === ROLES.ADMIN);
+    
+    // Calculate expected payment amount
+    // Admin pays full pot amount: groupSize * monthlyContribution (groupSize = members excluding admin)
+    // Members pay: monthlyContribution
+    const expectedAmount = isAdmin 
+      ? group.groupSize * group.monthlyContribution
+      : group.monthlyContribution;
+
     // Check if payment already exists
     const existingPayment = await Payment.findOne({ groupId, cycleMonth: parsedCycleMonth, memberId });
-    if (existingPayment && existingPayment.status !== PAYMENT_STATUS.PENDING) {
+    if (existingPayment && existingPayment.status !== PAYMENT_STATUS.PENDING && existingPayment.status !== PAYMENT_STATUS.PENDING_APPROVAL) {
       return res.status(400).json({
         success: false,
         message: 'Payment already submitted for this cycle'
       });
     }
 
-    // Check if amount matches monthly contribution
-    if (parsedAmount !== group.monthlyContribution) {
+    // Check if amount matches expected contribution
+    if (Math.abs(parsedAmount - expectedAmount) > 0.01) { // Allow small floating point differences
       return res.status(400).json({
         success: false,
-        message: `Payment amount must be ${group.currency}${group.monthlyContribution}`
+        message: isAdmin 
+          ? `Admin payment amount must be ${group.currency}${expectedAmount} (full pot: ${group.groupSize} members × ${group.currency}${group.monthlyContribution})`
+          : `Payment amount must be ${group.currency}${group.monthlyContribution}`
       });
     }
 
@@ -106,30 +144,69 @@ exports.submitPayment = async (req, res, next) => {
       });
     }
 
-    // Notify admin for approval
-    await Notification.create({
-      recipientId: group.adminId,
-      groupId,
-      type: NOTIFICATION_TYPES.ADMIN_APPROVAL_NEEDED,
-      title: 'Payment Approval Needed',
-      message: `${req.user.fullName} has submitted payment proof for cycle ${cycleMonth + 1}`,
-      relatedId: payment._id
-    });
+    // Notify admin for approval (unless admin is submitting their own payment)
+    if (!isAdmin) {
+      await Notification.create({
+        recipientId: group.adminId,
+        groupId,
+        type: NOTIFICATION_TYPES.ADMIN_APPROVAL_NEEDED,
+        title: 'Payment Approval Needed',
+        message: `${req.user.fullName} has submitted payment proof for cycle ${cycleMonth + 1}`,
+        relatedId: payment._id
+      });
+    } else {
+      // For admin payments, auto-approve since admin is submitting their own payment
+      payment.status = PAYMENT_STATUS.APPROVED;
+      payment.paymentDate = new Date();
+      await payment.save();
+      
+      // Notify members that admin has paid
+      const members = await GroupMember.find({
+        groupId,
+        role: ROLES.MEMBER,
+        joinStatus: JOIN_STATUS.ACCEPTED
+      });
+      
+      for (const member of members) {
+        await Notification.create({
+          recipientId: member.userId,
+          groupId,
+          type: NOTIFICATION_TYPES.PAYMENT_APPROVED,
+          title: 'Admin Payment Received',
+          message: `Admin has submitted payment for cycle ${cycleMonth + 1}`,
+          relatedId: payment._id
+        });
+      }
+      
+      // Check if all payments are in and auto-create payout
+      try {
+        await checkAndCreatePayout(groupId, parsedCycleMonth);
+      } catch (payoutError) {
+        console.error('Error auto-creating payout after admin payment:', payoutError);
+        // Don't fail the payment submission if payout creation fails
+      }
+    }
 
     // Create audit log
     await AuditLog.create({
       groupId,
       userId: memberId,
-      action: `Submitted payment for cycle ${cycleMonth + 1}`,
+      action: isAdmin 
+        ? `Admin submitted full pot payment for cycle ${cycleMonth + 1}`
+        : `Submitted payment for cycle ${cycleMonth + 1}`,
       actionType: 'payment_submitted',
-      details: { amount, penalty }
+      details: { amount, penalty, isAdmin }
     });
 
     res.status(201).json({
       success: true,
-      message: windowClosed 
-        ? `Payment submitted with penalty of ${group.currency}${penalty}` 
-        : 'Payment submitted successfully',
+      message: isAdmin
+        ? (windowClosed 
+          ? `Admin payment (full pot) submitted with penalty of ${group.currency}${penalty}` 
+          : 'Admin payment (full pot) submitted and approved successfully')
+        : (windowClosed 
+          ? `Payment submitted with penalty of ${group.currency}${penalty}` 
+          : 'Payment submitted successfully'),
       data: payment
     });
   } catch (error) {
@@ -263,7 +340,7 @@ exports.getPaymentSummary = async (req, res, next) => {
     const members = await GroupMember.find({
       groupId,
       role: ROLES.MEMBER,
-      joinStatus: 'accepted'
+      joinStatus: JOIN_STATUS.ACCEPTED
     });
 
     const payments = await Payment.find({
@@ -288,6 +365,224 @@ exports.getPaymentSummary = async (req, res, next) => {
         pendingCount,
         totalPot,
         paymentStatus: `${paidCount}/${totalMembers} paid`
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get group ledger (all transactions across all months)
+// @route   GET /api/payments/ledger/group/:groupId
+// @access  Private
+exports.getGroupLedger = async (req, res, next) => {
+  try {
+    const { groupId } = req.params;
+    const userId = req.user._id;
+
+    // Check if user is part of group
+    const membership = await GroupMember.findOne({
+      groupId,
+      userId
+    });
+
+    if (!membership) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not a member of this group'
+      });
+    }
+
+    const group = await Group.findById(groupId);
+    if (!group) {
+      return res.status(404).json({
+        success: false,
+        message: 'Group not found'
+      });
+    }
+
+    // Get all payments for the group
+    const payments = await Payment.find({ groupId })
+      .populate('memberId', 'fullName email')
+      .sort({ cycleMonth: 1, createdAt: 1 });
+
+    // Get all members
+    const members = await GroupMember.find({
+      groupId,
+      joinStatus: JOIN_STATUS.ACCEPTED
+    }).populate('userId', 'fullName email');
+
+    // Organize by month
+    const ledgerByMonth = {};
+    const memberMap = {};
+
+    members.forEach(member => {
+      memberMap[member.userId._id.toString()] = {
+        fullName: member.userId.fullName,
+        email: member.userId.email,
+        memberId: member._id
+      };
+    });
+
+    payments.forEach(payment => {
+      const month = payment.cycleMonth;
+      if (!ledgerByMonth[month]) {
+        ledgerByMonth[month] = [];
+      }
+
+      const member = memberMap[payment.memberId._id.toString()] || {
+        fullName: payment.memberId.fullName,
+        email: payment.memberId.email
+      };
+
+      ledgerByMonth[month].push({
+        transactionId: payment._id,
+        memberId: payment.memberId._id,
+        memberName: member.fullName,
+        memberEmail: member.email,
+        amount: payment.amount,
+        baseAmount: payment.amount - (payment.penalty || 0),
+        penalty: payment.penalty || 0,
+        status: payment.status,
+        submissionDate: payment.submissionDate,
+        paymentDate: payment.paymentDate,
+        paymentProofUrl: payment.paymentProofUrl,
+        notes: payment.notes,
+        cycleMonth: payment.cycleMonth
+      });
+    });
+
+    // Add missing months with empty arrays
+    for (let month = 0; month < group.duration; month++) {
+      if (!ledgerByMonth[month]) {
+        ledgerByMonth[month] = [];
+      }
+    }
+
+    // Calculate totals
+    const totalAmount = payments.reduce((sum, p) => sum + p.amount, 0);
+    const totalPenalty = payments.reduce((sum, p) => sum + (p.penalty || 0), 0);
+    const totalBase = totalAmount - totalPenalty;
+
+    res.status(200).json({
+      success: true,
+      data: {
+        groupId: group._id,
+        groupName: group.groupName,
+        currency: group.currency,
+        duration: group.duration,
+        ledgerByMonth,
+        totals: {
+          totalAmount,
+          totalBase,
+          totalPenalty,
+          transactionCount: payments.length
+        }
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get member ledger (single member transactions)
+// @route   GET /api/payments/ledger/member/:groupId/:memberId
+// @access  Private
+exports.getMemberLedger = async (req, res, next) => {
+  try {
+    const { groupId, memberId } = req.params;
+    const userId = req.user._id;
+
+    // Check if user is part of group
+    const membership = await GroupMember.findOne({
+      groupId,
+      userId
+    });
+
+    if (!membership) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not a member of this group'
+      });
+    }
+
+    // Check if requesting own ledger or is admin
+    const group = await Group.findById(groupId);
+    const isAdmin = group.adminId.toString() === userId.toString();
+    const isOwnLedger = memberId === userId.toString();
+
+    if (!isAdmin && !isOwnLedger) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only view your own ledger'
+      });
+    }
+
+    // Get member info
+    const member = await GroupMember.findOne({
+      groupId,
+      userId: memberId
+    }).populate('userId', 'fullName email');
+
+    if (!member) {
+      return res.status(404).json({
+        success: false,
+        message: 'Member not found'
+      });
+    }
+
+    // Get the actual userId (handle both populated and non-populated cases)
+    const actualUserId = member.userId._id || member.userId;
+
+    // Get all payments for this member using the actual userId
+    const payments = await Payment.find({
+      groupId,
+      memberId: actualUserId
+    }).sort({ cycleMonth: 1, createdAt: 1 });
+
+    // Transform payments
+    const transactions = payments.map(payment => ({
+      transactionId: payment._id,
+      cycleMonth: payment.cycleMonth,
+      amount: payment.amount,
+      baseAmount: payment.amount - (payment.penalty || 0),
+      penalty: payment.penalty || 0,
+      status: payment.status,
+      submissionDate: payment.submissionDate,
+      paymentDate: payment.paymentDate,
+      paymentProofUrl: payment.paymentProofUrl,
+      notes: payment.notes
+    }));
+
+    // Calculate totals
+    const totalAmount = payments.reduce((sum, p) => sum + p.amount, 0);
+    const totalPenalty = payments.reduce((sum, p) => sum + (p.penalty || 0), 0);
+    const totalBase = totalAmount - totalPenalty;
+    const paidCount = payments.filter(p => 
+      p.status === PAYMENT_STATUS.APPROVED || p.status === PAYMENT_STATUS.PAID
+    ).length;
+    const pendingCount = payments.filter(p => 
+      p.status === PAYMENT_STATUS.PENDING || p.status === PAYMENT_STATUS.PENDING_APPROVAL
+    ).length;
+
+    res.status(200).json({
+      success: true,
+      data: {
+        memberId: member.userId._id,
+        memberName: member.userId.fullName,
+        memberEmail: member.userId.email,
+        groupId: group._id,
+        groupName: group.groupName,
+        currency: group.currency,
+        transactions,
+        totals: {
+          totalAmount,
+          totalBase,
+          totalPenalty,
+          paidCount,
+          pendingCount,
+          transactionCount: payments.length
+        }
       }
     });
   } catch (error) {

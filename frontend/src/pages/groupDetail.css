@@ -126,6 +126,11 @@ body {
 .tab-content {
     display: none;
     animation: fadeIn 0.4s ease-in;
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    margin-top: 20px;
 }
 
 .tab-content.active {
@@ -849,6 +854,99 @@ body {
     font-size: 16px;
 }
 
+/* Email Input and List Styles */
+.email-input-container {
+    display: flex;
+    gap: 10px;
+}
+
+.email-input-container input {
+    flex: 1;
+}
+
+.btn-add {
+    background: #667eea;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-add:hover {
+    background: #5568d3;
+}
+
+.email-list {
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    margin-top: 20px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.email-list-header {
+    background: #f9fafb;
+    padding: 12px 16px;
+    border-bottom: 2px solid #e5e7eb;
+    font-weight: 600;
+    color: #333;
+    position: sticky;
+    top: 0;
+}
+
+.email-items {
+    padding: 8px;
+}
+
+.email-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: #f9fafb;
+    border-radius: 6px;
+    margin-bottom: 8px;
+}
+
+.email-item:last-child {
+    margin-bottom: 0;
+}
+
+.btn-remove {
+    background: #fee2e2;
+    color: #dc2626;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-remove:hover {
+    background: #fecaca;
+}
+
+.success-message {
+    background: #d1fae5;
+    color: #065f46;
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+}
+
+.error-message {
+    background: #fee2e2;
+    color: #991b1b;
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+}
+
 /* Animations */
 @keyframes fadeIn {
     from {
@@ -874,6 +972,433 @@ body {
     to {
         transform: rotate(360deg);
     }
+}
+
+/* Ledger Styles */
+.ledger-header {
+    margin-bottom: 24px;
+}
+
+.ledger-subtitle {
+    color: #6b7280;
+    margin-top: 8px;
+}
+
+.ledger-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.summary-card {
+    background: #f9fafb;
+    padding: 20px;
+    border-radius: 12px;
+    border: 2px solid #e5e7eb;
+}
+
+.summary-card h3 {
+    font-size: 14px;
+    color: #6b7280;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.summary-card p {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+.ledger-month-section {
+    background: white;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 24px;
+}
+
+.ledger-month-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.ledger-month-header h3 {
+    color: #1f2937;
+    font-size: 20px;
+}
+
+.month-totals {
+    display: flex;
+    gap: 16px;
+    font-weight: 600;
+}
+
+.ledger-transactions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ledger-transaction {
+    background: #f9fafb;
+    padding: 16px;
+    border-radius: 8px;
+    border-left: 4px solid #667eea;
+}
+
+.transaction-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.transaction-details {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 14px;
+}
+
+.transaction-date {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.transaction-status {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.transaction-status.approved,
+.transaction-status.paid {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.transaction-status.pending,
+.transaction-status.pending_approval {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* Member Ledger Modal */
+.member-ledger-info {
+    margin-bottom: 20px;
+}
+
+.member-info-card {
+    background: #f9fafb;
+    padding: 16px;
+    border-radius: 8px;
+}
+
+.member-info-card h4 {
+    margin: 0 0 4px 0;
+    color: #1f2937;
+}
+
+.member-info-card p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.ledger-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+    padding: 20px;
+    background: #f9fafb;
+    border-radius: 8px;
+}
+
+.ledger-summary-grid .summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ledger-summary-grid .summary-item label {
+    font-size: 12px;
+    color: #6b7280;
+    font-weight: 600;
+}
+
+.ledger-summary-grid .summary-item span {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+.member-ledger-transactions {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.member-transaction-item {
+    background: white;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+.transaction-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.transaction-amounts {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 14px;
+}
+
+.transaction-notes {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e5e7eb;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+/* Member Management Styles */
+.member-card.locked {
+    border: 2px solid #ef4444;
+    background: #fef2f2;
+}
+
+.lock-badge {
+    background: #ef4444;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 8px;
+}
+
+.member-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+.btn-warning {
+    background: #f59e0b;
+    color: white;
+}
+
+.btn-warning:hover {
+    background: #d97706;
+}
+
+/* Productivity Tab Styles */
+.productivity-header {
+    margin-bottom: 24px;
+}
+
+.productivity-header h2 {
+    color: #1f2937;
+    font-size: 24px;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+
+.productivity-header .subtitle {
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.productivity-content {
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+}
+
+.productivity-metrics {
+    margin-top: 20px;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.metric-card {
+    background: #f9fafb;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px;
+    transition: all 0.3s ease;
+}
+
+.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.metric-card.locked {
+    border-color: #ef4444;
+    background: #fef2f2;
+}
+
+.metric-card h4 {
+    color: #1f2937;
+    font-size: 18px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.metric-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.metric-item:last-child {
+    border-bottom: none;
+}
+
+.metric-item label {
+    color: #6b7280;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.metric-item span {
+    color: #1f2937;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.metric-item span.positive {
+    color: #10b981;
+}
+
+.metric-item span.negative {
+    color: #ef4444;
+}
+
+/* Settings Tab Styles */
+.settings-header {
+    margin-bottom: 24px;
+}
+
+.settings-header h2 {
+    color: #1f2937;
+    font-size: 24px;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+
+.settings-header .subtitle {
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.settings-content {
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+}
+
+.settings-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.settings-section {
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px;
+    background: #f9fafb;
+}
+
+.settings-section h3 {
+    color: #1f2937;
+    font-size: 18px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.setting-item {
+    margin-bottom: 16px;
+}
+
+.setting-item:last-child {
+    margin-bottom: 0;
+}
+
+.setting-item label {
+    display: block;
+    color: #374151;
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.setting-item input[type="number"],
+.setting-item input[type="text"],
+.setting-item select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border-color 0.3s ease;
+}
+
+.setting-item input[type="number"]:focus,
+.setting-item input[type="text"]:focus,
+.setting-item select:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.setting-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+    cursor: pointer;
+}
+
+.setting-item label:has(input[type="checkbox"]) {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+}
+
+.settings-actions {
+    margin-top: 24px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
 }
 
 /* Responsive */
@@ -907,5 +1432,9 @@ body {
 
     .modal-content {
         width: 95%;
+    }
+
+    .metrics-grid {
+        grid-template-columns: 1fr;
     }
 }

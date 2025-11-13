@@ -32,6 +32,7 @@ app.use('/api/payouts', require('./routes/payoutRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
 app.use('/api/disputes', require('./routes/disputeRoutes'));
 app.use('/api/dashboard', require('./routes/dashboardRoutes'));
+app.use('/api/ledger', require('./routes/ledgerRoutes'));
 app.use('/api/test', require('./routes/testRoutes'));
 
 // Health check

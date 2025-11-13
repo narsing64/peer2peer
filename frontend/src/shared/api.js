@@ -31,6 +31,15 @@ export async function apiCall(endpoint, options = {}) {
   // Add authorization if token exists
   if (accessToken) {
     headers['Authorization'] = `Bearer ${accessToken}`;
+  } else {
+    // No token at all - redirect immediately
+    console.warn('No access token found. Redirecting to signin...');
+    const currentPath = window.location.pathname;
+    const signinPath = currentPath.includes('/src/pages/') 
+      ? 'signin.html' 
+      : '/peer2peer/frontend/src/pages/signin.html';
+    window.location.href = signinPath;
+    throw new Error('Please sign in first.');
   }
   
   try {
@@ -44,30 +53,50 @@ export async function apiCall(endpoint, options = {}) {
       const refreshToken = sessionStorage.getItem('refreshToken') || localStorage.getItem('refreshToken');
       
       if (refreshToken) {
-        const refreshResponse = await fetch(`${API_BASE_URL}/auth/refresh-token`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken })
-        });
-        
-        if (refreshResponse.ok) {
-          const refreshData = await refreshResponse.json();
-          sessionStorage.setItem('accessToken', refreshData.tokens.accessToken);
-          localStorage.setItem('refreshToken', refreshData.tokens.refreshToken);
-          
-          // Retry original request with new token
-          headers['Authorization'] = `Bearer ${refreshData.tokens.accessToken}`;
-          response = await fetch(url, {
-            ...options,
-            headers
+        try {
+          const refreshResponse = await fetch(`${API_BASE_URL}/auth/refresh-token`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken })
           });
-        } else {
-          // Refresh failed, redirect to signin
-          window.location.href = '/peer2peer/frontend/src/pages/signin.html';
+          
+          if (refreshResponse.ok) {
+            const refreshData = await refreshResponse.json();
+            if (refreshData.tokens && refreshData.tokens.accessToken) {
+              sessionStorage.setItem('accessToken', refreshData.tokens.accessToken);
+              if (refreshData.tokens.refreshToken) {
+                localStorage.setItem('refreshToken', refreshData.tokens.refreshToken);
+              }
+              
+              // Retry original request with new token
+              headers['Authorization'] = `Bearer ${refreshData.tokens.accessToken}`;
+              response = await fetch(url, {
+                ...options,
+                headers
+              });
+            } else {
+              throw new Error('Invalid refresh token response');
+            }
+          } else {
+            // Refresh failed, redirect to signin
+            throw new Error('Token refresh failed');
+          }
+        } catch (refreshError) {
+          console.error('Token refresh error:', refreshError);
+          const currentPath = window.location.pathname;
+          const signinPath = currentPath.includes('/src/pages/') 
+            ? 'signin.html' 
+            : '/peer2peer/frontend/src/pages/signin.html';
+          window.location.href = signinPath;
           throw new Error('Session expired. Please sign in again.');
         }
       } else {
-        window.location.href = '/peer2peer/frontend/src/pages/signin.html';
+        // No refresh token, redirect to signin
+        const currentPath = window.location.pathname;
+        const signinPath = currentPath.includes('/src/pages/') 
+          ? 'signin.html' 
+          : '/peer2peer/frontend/src/pages/signin.html';
+        window.location.href = signinPath;
         throw new Error('Please sign in first.');
       }
     }
@@ -91,6 +120,11 @@ export async function apiCall(endpoint, options = {}) {
       const errorMessage = data.message || `HTTP ${response.status}: ${response.statusText}`;
       const error = new Error(errorMessage);
       error.status = response.status;
+      // Include validation errors if available
+      if (data.errors && Array.isArray(data.errors)) {
+        error.errors = data.errors;
+        error.response = data;
+      }
       throw error;
     }
     

@@ -249,13 +249,23 @@ function createGroupCard(group, role) {
   clone.getElementById('cardCurrency').textContent = group.currency || 'Rs.';
   clone.getElementById('cardMonthlyContribution').textContent = 
     formatCurrency(group.monthlyContribution, group.currency);
-  clone.getElementById('cardMemberCount').textContent = group.memberCount || group.groupSize || '0';
+  // Display member count excluding admin - groupSize represents max members excluding admin
+  // memberCount is the actual count, groupSize is the maximum
+  const memberCount = group.memberCount !== undefined ? group.memberCount : 0;
+  clone.getElementById('cardMemberCount').textContent = `${memberCount}/${group.groupSize || '0'}`;
   clone.getElementById('cardDuration').textContent = group.duration || '0';
   
-  // Status badge
+  // Status badge - use groupStatus from backend, fallback to status for compatibility
+  // Also check closedAt to determine if group is closed
+  const isClosed = group.closedAt || group.groupStatus === 'completed';
+  const groupStatus = isClosed ? 'completed' : (group.groupStatus || group.status || 'active');
   const statusEl = clone.querySelector('.group-status');
-  statusEl.textContent = group.status || 'active';
-  statusEl.classList.add(group.status || 'active');
+  // Format status display - capitalize first letter
+  const statusDisplay = groupStatus === 'completed' ? 'Completed' : 
+                        groupStatus === 'suspended' ? 'Suspended' : 
+                        'Active';
+  statusEl.textContent = statusDisplay;
+  statusEl.classList.add(groupStatus);
   
   // View Details button
   const viewBtn = clone.getElementById('cardViewBtn');

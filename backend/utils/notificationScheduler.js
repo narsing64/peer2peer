@@ -117,7 +117,7 @@ const scheduleNotifications = () => {
           }).populate('userId', 'fullName email');
 
           if (recipient) {
-            const totalPot = group.monthlyContribution * (group.groupSize - 1); // Excluding admin
+            const totalPot = group.monthlyContribution * group.groupSize; // groupSize represents members excluding admin
 
             const notification = {
               recipientId: recipient.userId._id,

@@ -81,6 +81,164 @@ const groupSchema = new mongoose.Schema({
   },
   endDate: {
     type: Date
+  },
+  // Group settings and toggles
+  settings: {
+    // Grace period settings
+    gracePeriod: {
+      enabled: {
+        type: Boolean,
+        default: false
+      },
+      days: {
+        type: Number,
+        default: 0,
+        min: 0
+      }
+    },
+    // Auto-reminder settings
+    autoReminders: {
+      enabled: {
+        type: Boolean,
+        default: true
+      },
+      daysBeforePayment: {
+        type: Number,
+        default: 3,
+        min: 0
+      },
+      daysBeforeWindowClose: {
+        type: Number,
+        default: 1,
+        min: 0
+      }
+    },
+    // Late fee formula: can be fixed amount or percentage-based
+    lateFeeFormula: {
+      type: {
+        type: String,
+        enum: ['fixed', 'percentage', 'daily'],
+        default: 'fixed'
+      },
+      amount: {
+        type: Number,
+        default: 0,
+        min: 0
+      },
+      percentage: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100
+      },
+      dailyRate: {
+        type: Number,
+        default: 0,
+        min: 0
+      }
+    },
+    // Replacement member rules
+    replacementMemberRules: {
+      enabled: {
+        type: Boolean,
+        default: false
+      },
+      allowReplacement: {
+        type: Boolean,
+        default: true
+      },
+      requireAdminApproval: {
+        type: Boolean,
+        default: true
+      },
+      maxReplacements: {
+        type: Number,
+        default: 2,
+        min: 0
+      }
+    },
+    // Dispute flagging
+    disputeFlagging: {
+      enabled: {
+        type: Boolean,
+        default: true
+      },
+      autoFlagOnLatePayment: {
+        type: Boolean,
+        default: false
+      },
+      autoFlagOnMissedPayment: {
+        type: Boolean,
+        default: true
+      },
+      flagThreshold: {
+        type: Number,
+        default: 2,
+        min: 0
+      }
+    }
+  },
+  // Admin approval requests for payout order (need-based)
+  payoutApprovalRequests: [{
+    requestedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    },
+    reason: {
+      type: String,
+      required: true
+    },
+    priority: {
+      type: String,
+      enum: ['low', 'medium', 'high', 'urgent'],
+      default: 'medium'
+    },
+    status: {
+      type: String,
+      enum: ['pending', 'approved', 'rejected'],
+      default: 'pending'
+    },
+    requestedMonth: {
+      type: Number,
+      required: true
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now
+    },
+    reviewedAt: {
+      type: Date
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    }
+  }],
+  // Productivity tracking
+  productivityMetrics: {
+    enabled: {
+      type: Boolean,
+      default: true
+    },
+    trackPayments: {
+      type: Boolean,
+      default: true
+    },
+    trackPunctuality: {
+      type: Boolean,
+      default: true
+    }
+  },
+  // Group closure
+  closedAt: {
+    type: Date
+  },
+  closedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  closureReason: {
+    type: String
   }
 }, {
   timestamps: true

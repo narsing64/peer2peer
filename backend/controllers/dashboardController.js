@@ -15,7 +15,7 @@ exports.getDashboard = async (req, res, next) => {
 
     // Get groups where user is admin
     const adminGroups = await Group.find({ adminId: userId })
-      .select('groupName groupSize currency monthlyContribution groupStatus startMonth currentPayoutMonth');
+      .select('groupName groupSize currency monthlyContribution groupStatus startMonth currentPayoutMonth duration closedAt');
 
     // Get groups where user is member
     const memberGroupIds = await GroupMember.find({
@@ -26,7 +26,52 @@ exports.getDashboard = async (req, res, next) => {
 
     const memberGroups = await Group.find({
       _id: { $in: memberGroupIds.map(m => m.groupId) }
-    }).select('groupName groupSize currency monthlyContribution groupStatus startMonth currentPayoutMonth');
+    }).select('groupName groupSize currency monthlyContribution groupStatus startMonth currentPayoutMonth duration closedAt');
+
+    // Calculate actual member count (excluding admin) for each group
+    // Get member counts for all groups (excluding admin) using find for better compatibility
+    const allGroupIds = [...adminGroups.map(g => g._id), ...memberGroups.map(g => g._id)];
+    
+    const allMembers = await GroupMember.find({
+      groupId: { $in: allGroupIds },
+      joinStatus: JOIN_STATUS.ACCEPTED,
+      role: ROLES.MEMBER  // Exclude admin from count
+    }).select('groupId');
+
+    // Debug logging
+    console.log('Dashboard member count calculation:', {
+      totalGroups: allGroupIds.length,
+      totalMembersFound: allMembers.length,
+      groupIds: allGroupIds.map(id => id.toString())
+    });
+
+    // Create a map of groupId to member count
+    const memberCountMap = {};
+    allMembers.forEach(member => {
+      const groupIdStr = member.groupId ? member.groupId.toString() : null;
+      if (groupIdStr) {
+        memberCountMap[groupIdStr] = (memberCountMap[groupIdStr] || 0) + 1;
+      }
+    });
+    
+    console.log('Member count map:', memberCountMap);
+
+    // Add memberCount to each group
+    const adminGroupsWithCount = adminGroups.map(group => {
+      const groupObj = group.toObject();
+      const groupIdStr = group._id.toString();
+      groupObj.memberCount = memberCountMap[groupIdStr] || 0;
+      console.log(`Group ${group.groupName} (${groupIdStr}): memberCount = ${groupObj.memberCount}, groupSize = ${group.groupSize}`);
+      return groupObj;
+    });
+
+    const memberGroupsWithCount = memberGroups.map(group => {
+      const groupObj = group.toObject();
+      const groupIdStr = group._id.toString();
+      groupObj.memberCount = memberCountMap[groupIdStr] || 0;
+      console.log(`Group ${group.groupName} (${groupIdStr}): memberCount = ${groupObj.memberCount}, groupSize = ${group.groupSize}`);
+      return groupObj;
+    });
 
     // Get pending invitations
     const pendingInvitations = await GroupMember.find({
@@ -37,8 +82,8 @@ exports.getDashboard = async (req, res, next) => {
     res.status(200).json({
       success: true,
       data: {
-        adminGroups,
-        memberGroups,
+        adminGroups: adminGroupsWithCount,
+        memberGroups: memberGroupsWithCount,
         pendingInvitations
       }
     });

@@ -7,7 +7,9 @@ const {
   submitPayment,
   approvePayment,
   getPaymentsByCycle,
-  getPaymentSummary
+  getPaymentSummary,
+  getGroupLedger,
+  getMemberLedger
 } = require('../controllers/paymentController');
 const { protect } = require('../middleware/authMiddleware');
 const { validate } = require('../middleware/validationMiddleware');
@@ -42,9 +44,16 @@ const upload = multer({
 // All routes are protected
 router.use(protect);
 
+// IMPORTANT: Specific routes must come before parameterized routes
 // Note: validation happens in the controller after multer processes the file
 router.post('/', upload.single('paymentProof'), submitPayment);
 router.put('/:paymentId/approve', approvePayment);
+
+// Ledger routes (specific paths - must come before parameterized routes)
+router.get('/ledger/group/:groupId', getGroupLedger);
+router.get('/ledger/member/:groupId/:memberId', getMemberLedger);
+
+// Parameterized routes (must come after specific routes)
 router.get('/:groupId/:cycleMonth', getPaymentsByCycle);
 router.get('/:groupId/:cycleMonth/summary', getPaymentSummary);
 

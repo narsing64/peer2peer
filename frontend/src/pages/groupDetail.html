@@ -39,6 +39,9 @@
                     <button class="btn btn-secondary" id="manageGroupBtn">
                         <span class="icon">⚙️</span> Manage
                     </button>
+                    <button class="btn btn-danger" id="closeGroupBtn" style="display: none;" onclick="GroupDetailPage.showCloseGroupModal()">
+                        <span class="icon">🔒</span> Close Group
+                    </button>
                 </div>
             </div>
         </div>
@@ -49,6 +52,9 @@
             <button class="tab-btn" data-tab="members">Members</button>
             <button class="tab-btn" data-tab="payments">Payments</button>
             <button class="tab-btn" data-tab="payouts">Payouts</button>
+            <button class="tab-btn" data-tab="ledger">Group Ledger</button>
+            <button class="tab-btn" data-tab="productivity" id="productivityTab">Productivity</button>
+            <button class="tab-btn" data-tab="settings" id="settingsTab" style="display: none;">Settings</button>
             <button class="tab-btn" data-tab="disputes" id="disputesTab">Disputes</button>
         </div>
 
@@ -108,7 +114,12 @@
 
                 <!-- Turn Order Card -->
                 <div class="card turn-order-card">
-                    <h3>Turn Order</h3>
+                    <div class="turn-order-header">
+                        <h3>Turn Order</h3>
+                        <button class="btn btn-sm btn-secondary" id="editTurnOrderBtn" style="display: none;" onclick="GroupDetailPage.editTurnOrder()">
+                            <span class="icon">✏️</span> Edit Order
+                        </button>
+                    </div>
                     <div class="turn-list" id="turnList">
                         <p class="empty-state">Loading turn order...</p>
                     </div>
@@ -154,6 +165,58 @@
             </div>
         </div>
 
+        <div class="tab-content" id="ledger-tab">
+            <div class="ledger-header">
+                <h2>Group Ledger</h2>
+                <div class="ledger-actions">
+                    <button class="btn btn-secondary" id="exportPDFBtn">
+                        <span class="icon">📄</span> Export PDF
+                    </button>
+                    <button class="btn btn-secondary" id="viewSummaryBtn">
+                        <span class="icon">📊</span> View Summary
+                    </button>
+                </div>
+                <p class="ledger-subtitle">Complete transaction history for all members across all months</p>
+            </div>
+            <div class="ledger-summary" id="ledgerSummary">
+                <div class="summary-card">
+                    <h3>Total Transactions</h3>
+                    <p id="totalTransactions">-</p>
+                </div>
+                <div class="summary-card">
+                    <h3>Total Amount</h3>
+                    <p id="totalAmount">-</p>
+                </div>
+                <div class="summary-card">
+                    <h3>Total Penalties</h3>
+                    <p id="totalPenalties">-</p>
+                </div>
+            </div>
+            <div class="ledger-content" id="ledgerContent">
+                <p class="empty-state">Loading ledger...</p>
+            </div>
+        </div>
+
+        <div class="tab-content" id="productivity-tab">
+            <div class="productivity-header">
+                <h2>Member Productivity Tracker</h2>
+                <p class="subtitle">Track member performance and payment punctuality</p>
+            </div>
+            <div class="productivity-content" id="productivityContent">
+                <p class="empty-state">Loading productivity metrics...</p>
+            </div>
+        </div>
+
+        <div class="tab-content" id="settings-tab">
+            <div class="settings-header">
+                <h2>Group Settings</h2>
+                <p class="subtitle">Configure group rules, toggles, and preferences</p>
+            </div>
+            <div class="settings-content" id="settingsContent">
+                <!-- Settings will be dynamically loaded -->
+            </div>
+        </div>
+
         <div class="tab-content" id="disputes-tab">
             <div class="disputes-header">
                 <h2>Disputes</h2>
@@ -163,6 +226,23 @@
             </div>
             <div class="disputes-list" id="disputesList">
                 <p class="empty-state">No disputes filed</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Member Ledger Modal -->
+    <div class="modal" id="memberLedgerModal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3 id="memberLedgerTitle">Member Ledger</h3>
+                <button class="close-btn" id="closeMemberLedgerModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="member-ledger-info" id="memberLedgerInfo"></div>
+                <div class="member-ledger-summary" id="memberLedgerSummary"></div>
+                <div class="member-ledger-transactions" id="memberLedgerTransactions">
+                    <p class="empty-state">Loading transactions...</p>
+                </div>
             </div>
         </div>
     </div>
@@ -228,6 +308,51 @@
                     <div class="modal-actions">
                         <button type="button" class="btn btn-secondary" id="cancelDispute">Cancel</button>
                         <button type="submit" class="btn btn-primary">Submit Dispute</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invite Members Modal -->
+    <div class="modal" id="inviteMembersModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Invite Members</h3>
+                <button class="close-btn" id="closeInviteModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="inviteMembersForm">
+                    <div class="form-group">
+                        <label>Member Emails</label>
+                        <div class="email-input-container">
+                            <input 
+                                type="email" 
+                                id="inviteEmail" 
+                                placeholder="member@example.com"
+                                required
+                            >
+                            <button type="button" id="addInviteEmailBtn" class="btn-add">Add</button>
+                        </div>
+                        <small>Enter email addresses of registered users to invite</small>
+                        <span class="error-message" id="inviteEmailError"></span>
+                    </div>
+
+                    <div class="email-list" id="inviteEmailList" style="display: none;">
+                        <div class="email-list-header">
+                            <span>Emails to Invite (<span id="inviteEmailCount">0</span>)</span>
+                        </div>
+                        <div id="inviteEmailItems" class="email-items"></div>
+                    </div>
+
+                    <div id="inviteResult" style="display: none; margin-top: 1rem;">
+                        <div id="inviteSuccess" class="success-message" style="display: none;"></div>
+                        <div id="inviteErrors" class="error-message" style="display: none;"></div>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelInvite">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Send Invitations</button>
                     </div>
                 </form>
             </div>

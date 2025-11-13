@@ -78,5 +78,22 @@ module.exports = {
     PAYMENT_BEFORE_START: 3,
     PAYMENT_BEFORE_CLOSE: 1,
     PAYOUT_BEFORE_RECEIVE: 4
+  },
+
+  // Late fee formula types
+  LATE_FEE_TYPES: {
+    FIXED: 'fixed',
+    PERCENTAGE: 'percentage',
+    DAILY: 'daily'
+  },
+
+  // Approval request priorities
+  APPROVAL_PRIORITIES: ['low', 'medium', 'high', 'urgent'],
+
+  // Approval request status
+  APPROVAL_STATUS: {
+    PENDING: 'pending',
+    APPROVED: 'approved',
+    REJECTED: 'rejected'
   }
 };
